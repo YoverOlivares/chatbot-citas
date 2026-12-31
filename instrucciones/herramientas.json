@@ -1,0 +1,167 @@
+[
+  {
+    "name": "horas_libres",
+    "description": "Horas libres de un servicio en una fecha: \"libres\" las resume para decirlas y \"horas\" es la lista exacta. Si ese día no hay, devuelve los próximos días con espacio. Úsala antes de ofrecer o aceptar una hora. Si el paciente no tiene preferencia de día, usa la fecha de hoy.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "servicio": {
+          "type": "string",
+          "description": "Código numérico del servicio, según la lista de servicios"
+        },
+        "fecha": {
+          "type": "string",
+          "description": "Fecha en formato AAAA-MM-DD, tomada del calendario"
+        }
+      },
+      "required": [
+        "servicio",
+        "fecha"
+      ],
+      "additionalProperties": false
+    },
+    "sql": "SELECT horas_libres($1::text, $2::text)",
+    "valores": [
+      "servicio",
+      "fecha"
+    ]
+  },
+  {
+    "name": "preparar_cita",
+    "description": "Valida los datos de una cita nueva y devuelve el resumen para que el paciente lo confirme. No registra la cita.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "servicio": {
+          "type": "string",
+          "description": "Código numérico del servicio, según la lista de servicios"
+        },
+        "fecha": {
+          "type": "string",
+          "description": "Fecha en formato AAAA-MM-DD, tomada del calendario"
+        },
+        "hora": {
+          "type": "string",
+          "description": "Hora de inicio en formato HH:MM de 24 horas, por ejemplo 15:30"
+        },
+        "paciente": {
+          "type": "string",
+          "description": "Nombre y apellido de quien se atenderá, tal como los escribió el paciente"
+        }
+      },
+      "required": [
+        "servicio",
+        "fecha",
+        "hora",
+        "paciente"
+      ],
+      "additionalProperties": false
+    },
+    "sql": "SELECT preparar_cita($1::text, $2::text, $3::text, $4::text, $5::text)",
+    "valores": [
+      "contacto",
+      "servicio",
+      "fecha",
+      "hora",
+      "paciente"
+    ]
+  },
+  {
+    "name": "preparar_cambio",
+    "description": "Valida una fecha y hora nuevas para una cita vigente de este paciente y devuelve el resumen para que lo confirme. No cambia la cita.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "cita": {
+          "type": "string",
+          "description": "Número de la cita vigente de este paciente, por ejemplo 1005"
+        },
+        "fecha": {
+          "type": "string",
+          "description": "Fecha en formato AAAA-MM-DD, tomada del calendario"
+        },
+        "hora": {
+          "type": "string",
+          "description": "Hora de inicio en formato HH:MM de 24 horas, por ejemplo 15:30"
+        }
+      },
+      "required": [
+        "cita",
+        "fecha",
+        "hora"
+      ],
+      "additionalProperties": false
+    },
+    "sql": "SELECT preparar_cambio($1::text, $2::text, $3::text, $4::text)",
+    "valores": [
+      "contacto",
+      "cita",
+      "fecha",
+      "hora"
+    ]
+  },
+  {
+    "name": "preparar_cancelacion",
+    "description": "Prepara la cancelación de una cita vigente de este paciente y devuelve el resumen para que lo confirme. No cancela la cita.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "cita": {
+          "type": "string",
+          "description": "Número de la cita vigente de este paciente, por ejemplo 1005"
+        }
+      },
+      "required": [
+        "cita"
+      ],
+      "additionalProperties": false
+    },
+    "sql": "SELECT preparar_cancelacion($1::text, $2::text)",
+    "valores": [
+      "contacto",
+      "cita"
+    ]
+  },
+  {
+    "name": "confirmar_solicitud",
+    "description": "Registra, cambia o cancela lo último que se preparó. Úsala solo cuando el paciente ya aceptó el resumen en su mensaje nuevo. Si corrige la hora, el día o el nombre, no la uses: prepara otra vez con el dato nuevo. No necesita datos.",
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "sql": "SELECT confirmar_solicitud($1::text)",
+    "valores": [
+      "contacto"
+    ]
+  },
+  {
+    "name": "derivar_a_persona",
+    "description": "Deja un aviso en recepción para que una persona atienda a este paciente.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "motivo": {
+          "type": "string",
+          "description": "Qué necesita el paciente, en una frase"
+        },
+        "urgente": {
+          "type": "boolean",
+          "description": "true solo si describe una urgencia de salud"
+        }
+      },
+      "required": [
+        "motivo",
+        "urgente"
+      ],
+      "additionalProperties": false
+    },
+    "sql": "SELECT derivar_a_persona($1::text, $2::text, $3::boolean)",
+    "valores": [
+      "contacto",
+      "motivo",
+      "urgente"
+    ]
+  }
+]

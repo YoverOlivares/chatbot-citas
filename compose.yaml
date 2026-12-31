@@ -1,0 +1,61 @@
+# n8n y PostgreSQL para el chatbot. Las claves y la zona horaria salen de .env, que prepara instalar.sh.
+name: chatbot-citas
+
+x-registros: &registros
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${CLAVE_POSTGRES:?Falta configurar. Ejecuta ./instalar.sh}
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    stop_signal: SIGTERM   # espera a que n8n cierre sus conexiones: con el apagado rápido, n8n se quedaba colgado
+    stop_grace_period: 45s
+    logging: *registros
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:${VERSION_N8N:-2.48.5}
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:${PUERTO:-5678}:5678   # solo se abre desde esta computadora
+    dns: [1.1.1.1, 8.8.8.8]   # con el DNS de Colima, n8n no encuentra a Telegram ni a OpenAI. Si tu red los bloquea, quita esta línea
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: n8n
+      DB_POSTGRESDB_PASSWORD: ${CLAVE_N8N:?Falta configurar. Ejecuta ./instalar.sh}
+      GENERIC_TIMEZONE: ${ZONA_HORARIA:-America/Lima}
+      TZ: ${ZONA_HORARIA:-America/Lima}
+      N8N_EDITOR_BASE_URL: http://localhost:${PUERTO:-5678}/
+      N8N_WEBHOOK_URL: http://localhost:${PUERTO:-5678}/
+      N8N_SECURE_COOKIE: "false"   # se entra por http://localhost. Si lo publicas con HTTPS, quita esta línea
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      NODE_OPTIONS: --dns-result-order=ipv4first
+    volumes:
+      - n8n:/home/node/.n8n
+      - ./nodo-telegram:/home/node/.n8n/custom:ro   # los nodos propios
+      - ./flujos:/flujos:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:5678/healthz/readiness').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 60s
+    stop_grace_period: 30s
+    logging: *registros
+
+volumes:
+  postgres:
+  n8n:

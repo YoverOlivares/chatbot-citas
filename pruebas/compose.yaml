@@ -1,0 +1,17 @@
+# Se suma al compose.yaml de la raíz solo para las pruebas: agrega un Telegram, una OpenAI y un Meta de mentira.
+services:
+  postgres:
+    ports:
+      - 127.0.0.1:${PUERTO_BASE:-5434}:5432   # para probar un programa que corre fuera de Docker
+
+  n8n:
+    volumes:
+      - ./pruebas/.flujos:/flujos:ro   # los mismos flujos, con la dirección de Meta cambiada por la del simulador
+
+  simulador:
+    image: docker.n8n.io/n8nio/n8n:${VERSION_N8N:-2.48.5}   # la misma imagen: ya trae Node
+    entrypoint: [node, /pruebas/simulador.mjs]
+    volumes:
+      - ./pruebas:/pruebas:ro
+    ports:
+      - 127.0.0.1:${PUERTO_SIMULADOR:-5689}:8080

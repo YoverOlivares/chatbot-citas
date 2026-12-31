@@ -1,0 +1,247 @@
+{
+  "id": "CitasErrores0001",
+  "name": "Citas · Errores",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Fallos del chatbot\nAnota cada fallo inesperado y avisa a recepción por Telegram o WhatsApp, como mucho una vez cada 30 minutos.\n\nTiene que estar **publicado** para funcionar.",
+        "width": 620,
+        "height": 180,
+        "color": 7
+      },
+      "id": "4e6050fa-91e1-5232-a8a4-9294a84fb17a",
+      "name": "Nota errores",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "56da5eb5-fa09-58c1-867b-27fc1e667329",
+      "name": "Algo falló",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT registrar_error($1::text, $2::text, $3::text, $4::text) AS e;",
+        "options": {
+          "connectionTimeout": 10,
+          "queryReplacement": "={{ [$json.workflow?.name, $json.execution?.lastNodeExecuted, ($json.execution ?? $json.trigger)?.error?.message, String($json.execution?.id ?? '')] }}"
+        }
+      },
+      "id": "7839c440-3a46-5b7a-ae26-26ca020916b7",
+      "name": "Anotar error",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ae983f07-6b41-521b-982a-0a362a3489ed",
+              "leftValue": "={{ $json.e.avisar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "6e373cd0-7805-51ed-9b39-07553ecd4026",
+      "name": "¿Toca avisar?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v27.0/{{ $json.e.numero_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', ...$json.e.destino, type: 'text', text: { preview_url: false, body: $json.e.texto } }) }}"
+      },
+      "id": "d574566a-4e6c-554b-b219-df2819cebd3d",
+      "name": "Avisar por WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        100
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CitasWhatsApi001",
+          "name": "Citas · WhatsApp"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a1df04c9-bd74-5cda-a721-7534a2e11a97",
+              "leftValue": "={{ $json.e.canal === 'telegram' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "e6fbdec4-7166-56be-9152-b6ab07f57521",
+      "name": "¿Por Telegram?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.e.destino.chat_id }}",
+        "text": "={{ $json.e.texto.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "80166f00-9c89-54cb-8550-371871955469",
+      "name": "Avisar por Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        900,
+        -100
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CitasTelegBot001",
+          "name": "Citas · Telegram"
+        }
+      },
+      "webhookId": "b53fc94b-7012-5597-96ff-09a188e6976d"
+    }
+  ],
+  "connections": {
+    "Algo falló": {
+      "main": [
+        [
+          {
+            "node": "Anotar error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar error": {
+      "main": [
+        [
+          {
+            "node": "¿Toca avisar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Toca avisar?": {
+      "main": [
+        [
+          {
+            "node": "¿Por Telegram?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Por Telegram?": {
+      "main": [
+        [
+          {
+            "node": "Avisar por Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avisar por WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "tags": [],
+  "versionId": "f3f4a75f-f34b-5a64-bd61-318b5b430270"
+}

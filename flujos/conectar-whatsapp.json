@@ -1,0 +1,253 @@
+{
+  "id": "CitasConectar001",
+  "name": "Citas · Conectar WhatsApp",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Conectar la cuenta de WhatsApp\nLo ejecuta **whatsapp.sh** cada vez que cambia la dirección del túnel. Comprueba el token y la cuenta, y le dice a Meta a dónde mandar los mensajes.\n\nSi algo no funciona, ejecútalo a mano y mira el último nodo: explica qué corregir.",
+        "width": 860,
+        "height": 180,
+        "color": 7
+      },
+      "id": "4ff49c1c-299f-59fd-bf08-2ce4285a5b89",
+      "name": "Nota conectar",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "7f319238-c798-54c1-ae49-cff4b21f47f3",
+      "name": "Conectar",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT datos_de_conexion() AS c;",
+        "options": {
+          "connectionTimeout": 10
+        }
+      },
+      "id": "b85dbfff-d0a7-503f-a95c-f23153393bf5",
+      "name": "Datos de conexión",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        200,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://graph.facebook.com/v27.0/{{ $('Datos de conexión').first().json.c.cuenta }}/phone_numbers?fields=id,display_phone_number,verified_name",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "517b7aba-044f-5fd7-84bb-10dfc7b29478",
+      "name": "Leer números",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        0
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CitasWhatsApi001",
+          "name": "Citas · WhatsApp"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v27.0/{{ $('Datos de conexión').first().json.c.cuenta }}/subscribed_apps",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ override_callback_uri: $('Datos de conexión').first().json.c.url, verify_token: $('Datos de conexión').first().json.c.verificacion }) }}"
+      },
+      "id": "a47b6e6a-8c2d-561c-81e9-a1fa66f50659",
+      "name": "Fijar dirección",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        0
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CitasWhatsApi001",
+          "name": "Citas · WhatsApp"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://graph.facebook.com/v27.0/{{ $('Datos de conexión').first().json.c.cuenta }}/subscribed_apps",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "1073ed47-8873-5568-af0a-ce5b05560745",
+      "name": "Comprobar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        0
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CitasWhatsApi001",
+          "name": "Citas · WhatsApp"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT guardar_conexion($1::jsonb, $2::jsonb, $3::jsonb) AS informe;",
+        "options": {
+          "connectionTimeout": 10,
+          "queryReplacement": "={{ [JSON.stringify({ body: $('Leer números').first().json.body, error: $('Leer números').first().json.error?.message }), JSON.stringify({ body: $('Fijar dirección').first().json.body, error: $('Fijar dirección').first().json.error?.message }), JSON.stringify({ body: $('Comprobar').first().json.body, error: $('Comprobar').first().json.error?.message })] }}"
+        }
+      },
+      "id": "c7fffc89-7a3f-549b-9ab1-050ce379f334",
+      "name": "Resultado",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1000,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500
+    }
+  ],
+  "connections": {
+    "Conectar": {
+      "main": [
+        [
+          {
+            "node": "Datos de conexión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos de conexión": {
+      "main": [
+        [
+          {
+            "node": "Leer números",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer números": {
+      "main": [
+        [
+          {
+            "node": "Fijar dirección",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fijar dirección": {
+      "main": [
+        [
+          {
+            "node": "Comprobar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comprobar": {
+      "main": [
+        [
+          {
+            "node": "Resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "tags": [],
+  "versionId": "83278f2b-1c16-5080-9b72-2dd21eb914b1"
+}

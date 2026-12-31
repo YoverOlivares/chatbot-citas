@@ -1,0 +1,1022 @@
+{
+  "id": "CitasWhatsApp001",
+  "name": "Citas · WhatsApp",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Meta\nMeta manda aquí cada mensaje. Antes comprueba que la dirección es nuestra.\n\nSolo se acepta lo que viene firmado con el App Secret. n8n contesta al instante y trabaja después: así Meta no reenvía.",
+        "width": 660,
+        "height": 240,
+        "color": 7
+      },
+      "id": "c75c3d01-cd7d-5c6a-89fa-03192bcbd9f2",
+      "name": "Nota meta",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -440
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Filtro contra bucles\nLa base descarta repetidos, ecos, reacciones y avisos de entregado o leído.\n\nMuestra \"escribiendo...\" solo si va a responder, y espera unos segundos por si el paciente sigue escribiendo.",
+        "width": 640,
+        "height": 240,
+        "color": 7
+      },
+      "id": "bd38005a-f572-51b4-a9cf-e7bcf902d64d",
+      "name": "Nota filtro wa",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        640,
+        -440
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Respuesta\nResponde **Citas · Asistente**. Si el envío falla, lo intenta 3 veces y después pasa el caso a recepción.\n\nSi el paciente escribió mientras tanto, contesta también eso (como mucho 5 vueltas).",
+        "width": 880,
+        "height": 240,
+        "color": 7
+      },
+      "id": "6bd35585-a387-5c88-8c4c-3323d39774de",
+      "name": "Nota respuesta",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        -440
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Avisos a recepción\nAl final, avisa a recepción si alguien pidió una persona o algo salió mal. Cada aviso se envía una sola vez.",
+        "width": 660,
+        "height": 160,
+        "color": 7
+      },
+      "id": "c85eb935-370b-5052-93c7-3b6fb8f5910c",
+      "name": "Nota avisos",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        860,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "citas-whatsapp",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "285413d9-964d-536a-a34e-bce339ff43bf",
+      "name": "Verificación de Meta",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        -140
+      ],
+      "webhookId": "26025a3a-e324-5bb0-9cef-10149a1e8260"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT verificar_webhook($1::text, $2::text) AS ok, $3::text AS reto;",
+        "options": {
+          "connectionTimeout": 10,
+          "queryReplacement": "={{ [$json.query['hub.mode'], $json.query['hub.verify_token'], $json.query['hub.challenge']] }}"
+        }
+      },
+      "id": "930604e0-3adc-5e65-afe2-75eecf8ff160",
+      "name": "¿Es nuestro código?",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        240,
+        -140
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.ok ? $json.reto : 'no' }}",
+        "options": {
+          "responseCode": "={{ $json.ok ? 200 : 403 }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/plain"
+              }
+            ]
+          }
+        }
+      },
+      "id": "7e479cd2-1480-52e6-b239-9abdb35f5383",
+      "name": "Responder a Meta",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "citas-whatsapp",
+        "responseMode": "onReceived",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "53ddcb29-d870-5283-aa33-dce9a9b68a88",
+      "name": "Mensajes de WhatsApp",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        80
+      ],
+      "webhookId": "331b1d20-8511-5eae-9551-6c3b31b22d68"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "type": "SHA256",
+        "dataPropertyName": "firma",
+        "encoding": "hex"
+      },
+      "id": "5d7fd21a-c5c6-583d-8ef1-1ded905472fa",
+      "name": "Calcular firma",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        240,
+        80
+      ],
+      "credentials": {
+        "crypto": {
+          "id": "CitasFirmaMeta01",
+          "name": "Citas · Firma de Meta"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1d23f237-297d-576e-8158-a77ca427204c",
+              "leftValue": "={{ $json.headers['x-hub-signature-256'] }}",
+              "rightValue": "={{ 'sha256=' + $json.firma }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "7461a7d5-fbac-5261-8f5f-9fea70f9bcdd",
+      "name": "¿Viene de Meta?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        460,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT m FROM recibir_whatsapp($1::jsonb) AS m;",
+        "options": {
+          "connectionTimeout": 10,
+          "queryReplacement": "={{ [JSON.stringify($json.body).replace(/(?<!\\\\)((?:\\\\\\\\)*)\\\\u0000/g, '$1')] }}"
+        }
+      },
+      "id": "622ba50f-e3ef-5368-916f-c62e85b2b8f8",
+      "name": "Leer mensajes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        680,
+        80
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f4a8d15a-47e9-5c32-94cd-17f5f7dacaec",
+                    "leftValue": "={{ $json.m?.accion }}",
+                    "rightValue": "atender",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Atender"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "6213172d-9fb7-55f6-88f2-52253ca8d58e",
+                    "leftValue": "={{ $json.m?.accion }}",
+                    "rightValue": "avisar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Avisar"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "54348b3f-45a8-5940-9330-69fc4df39111",
+      "name": "¿Qué hacer con él?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        900,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v27.0/{{ $json.m.numero_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {
+          "timeout": 5000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', status: 'read', message_id: $json.m.wamid, typing_indicator: { type: 'text' } }) }}"
+      },
+      "id": "79a03dc9-ef4c-5226-9912-82aa2a31ff40",
+      "name": "Mostrar \"escribiendo\"",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        -140
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CitasWhatsApi001",
+          "name": "Citas · WhatsApp"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json.m.espera }}",
+        "unit": "seconds"
+      },
+      "id": "b904cf13-8215-5f28-91e2-f7db5aab09ca",
+      "name": "Esperar por si sigue",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1140,
+        20
+      ],
+      "webhookId": "c81dd707-d161-5175-9981-093d9b03c7fd"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "CitasAsistente01",
+          "mode": "id"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "contacto": "={{ $json.m?.contacto ?? $json.contacto }}",
+            "mensaje_id": "={{ String($json.m?.mensaje_id ?? $json.ultimo ?? '') }}",
+            "tipo": "continuar"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "contacto",
+              "displayName": "contacto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "mensaje_id",
+              "displayName": "mensaje_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "tipo",
+              "displayName": "tipo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "texto",
+              "displayName": "texto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "espera",
+              "displayName": "espera",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1e385b2c-9f0e-56a3-8a91-14cc4da07559",
+      "name": "Pedir respuesta",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1380,
+        20
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT r->>'contacto' AS contacto, r->>'respuesta' AS output, (r->>'salida_id')::bigint AS salida_id,\n       coalesce((r->>'pendientes')::int, 0) AS pendientes, coalesce((r->>'espera')::numeric, 0) AS espera, r->>'ultimo' AS ultimo\nFROM rescatar_turno($1::text) AS r\nWHERE r IS NOT NULL;",
+        "options": {
+          "connectionTimeout": 10,
+          "queryReplacement": "={{ [$json.contacto ?? $json.m?.contacto ?? $('Leer mensajes').item.json.m.contacto] }}"
+        }
+      },
+      "id": "b2037ce0-47b5-5417-aa30-32238fa7f2bc",
+      "name": "Rescatar respuesta",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1600,
+        180
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "47c227c8-a495-5b01-8387-1d0d490abe0f",
+              "name": "contacto",
+              "value": "={{ $json.contacto ?? $json.m.contacto }}",
+              "type": "string"
+            },
+            {
+              "id": "0984fe97-2357-5e2e-8fae-2a77abd1ba20",
+              "name": "texto",
+              "value": "={{ $json.output ?? $json.m?.aviso ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "7b2c7708-fb0b-5ef5-9164-39c53f4e7f90",
+              "name": "salida_id",
+              "value": "={{ $json.salida_id ?? $json.m?.salida_id }}",
+              "type": "string"
+            },
+            {
+              "id": "871cddc5-5f66-5e2a-bfc0-6e672ed9ea98",
+              "name": "pendientes",
+              "value": "={{ $json.pendientes ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "b7f3a5c6-a411-511b-ac9a-57961905ca64",
+              "name": "destino",
+              "value": "={{ ($json.m ?? $('Leer mensajes').all().find((i) => i.json.m?.contacto === $json.contacto).json.m).destino }}",
+              "type": "object"
+            },
+            {
+              "id": "106960a5-da7b-5db6-bbf5-f555695d7a43",
+              "name": "numero_id",
+              "value": "={{ ($json.m ?? $('Leer mensajes').all().find((i) => i.json.m?.contacto === $json.contacto).json.m).numero_id }}",
+              "type": "string"
+            },
+            {
+              "id": "2f1ca255-dcd8-5789-958b-134c732a2f24",
+              "name": "espera",
+              "value": "={{ $json.espera ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "1f9ad7de-88b1-5feb-9c71-0efd3d5a231a",
+              "name": "ultimo",
+              "value": "={{ $json.ultimo ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "57e94a60-1210-55db-9c2f-a0dc4c09d1b9",
+      "name": "Mensaje por enviar",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1820,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v27.0/{{ $json.numero_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', ...$json.destino, type: 'text', text: { preview_url: false, body: $json.texto } }) }}"
+      },
+      "id": "318fe59d-0f1a-51cc-948b-9c19cf6e0895",
+      "name": "Enviar por WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2260,
+        40
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CitasWhatsApi001",
+          "name": "Citas · WhatsApp"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT registrar_envio($1::bigint, $2::text, $3::text), $4::text AS contacto, $5::int AS pendientes, $6::numeric AS espera, $7::text AS ultimo;",
+        "options": {
+          "connectionTimeout": 10,
+          "queryReplacement": "={{ [$('Mensaje por enviar').item.json.salida_id, $json.messages?.[0]?.id ?? null, $json.error ? [$json.error.description, $json.error.message ?? $json.error].filter(Boolean).join(' | ').slice(0, 500) : null, $('Mensaje por enviar').item.json.contacto, $('Mensaje por enviar').item.json.pendientes, $('Mensaje por enviar').item.json.espera, $('Mensaje por enviar').item.json.ultimo] }}"
+        }
+      },
+      "id": "e4177ccd-2709-5369-852f-7407bfa2f0a4",
+      "name": "Anotar envío",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2480,
+        40
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "373bc5c0-757a-5e50-881d-199fb4a7c75e",
+              "leftValue": "={{ $json.pendientes > 0 && $runIndex < 5 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "2f562c18-631e-512f-9987-3171fe53e535",
+      "name": "¿Escribió algo más?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        2700,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a FROM avisos_para_recepcion('whatsapp') AS a;",
+        "options": {
+          "connectionTimeout": 10
+        }
+      },
+      "id": "18474ed9-7d2b-5310-8af1-51018801ed3e",
+      "name": "Avisos para recepción",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        900,
+        640
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v27.0/{{ $json.a.numero_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "options": {
+          "timeout": 15000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', ...$json.a.destino, type: 'text', text: { preview_url: false, body: $json.a.texto } }) }}"
+      },
+      "id": "83b97818-f95f-5464-90af-b04c12cb8dbe",
+      "name": "Enviar aviso",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        640
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "CitasWhatsApi001",
+          "name": "Citas · WhatsApp"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT registrar_aviso($1::int, $2::text, $3::text);",
+        "options": {
+          "connectionTimeout": 10,
+          "queryReplacement": "={{ [$('Avisos para recepción').item.json.a.derivacion_id, $json.messages?.[0]?.id ?? null, $json.error ? [$json.error.description, $json.error.message ?? $json.error].filter(Boolean).join(' | ').slice(0, 500) : null] }}"
+        }
+      },
+      "id": "38480ebd-7dba-5c5e-b0e7-cfc9fd081e21",
+      "name": "Anotar aviso",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1380,
+        640
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "36d25e62-1b5e-5b56-a7de-e904bf54f238",
+              "leftValue": "={{ $json.texto !== '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "2dc3ac0d-f3f4-5323-9a09-779ca2d53a65",
+      "name": "¿Hay algo que decir?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2040,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json.espera }}",
+        "unit": "seconds"
+      },
+      "id": "31159f03-6565-5159-8f32-9e3023d7d29f",
+      "name": "Esperar lo que falta",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2920,
+        180
+      ],
+      "webhookId": "3d3c4239-59ca-58fb-93bc-6b10761a4142"
+    }
+  ],
+  "connections": {
+    "Verificación de Meta": {
+      "main": [
+        [
+          {
+            "node": "¿Es nuestro código?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es nuestro código?": {
+      "main": [
+        [
+          {
+            "node": "Responder a Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensajes de WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Calcular firma",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calcular firma": {
+      "main": [
+        [
+          {
+            "node": "¿Viene de Meta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Viene de Meta?": {
+      "main": [
+        [
+          {
+            "node": "Leer mensajes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer mensajes": {
+      "main": [
+        [
+          {
+            "node": "¿Qué hacer con él?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Avisos para recepción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Qué hacer con él?": {
+      "main": [
+        [
+          {
+            "node": "Mostrar \"escribiendo\"",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Esperar por si sigue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mensaje por enviar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar por si sigue": {
+      "main": [
+        [
+          {
+            "node": "Pedir respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedir respuesta": {
+      "main": [
+        [
+          {
+            "node": "Mensaje por enviar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rescatar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rescatar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Mensaje por enviar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensaje por enviar": {
+      "main": [
+        [
+          {
+            "node": "¿Hay algo que decir?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar por WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Anotar envío",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Anotar envío",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar envío": {
+      "main": [
+        [
+          {
+            "node": "¿Escribió algo más?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Escribió algo más?": {
+      "main": [
+        [
+          {
+            "node": "Esperar lo que falta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisos para recepción": {
+      "main": [
+        [
+          {
+            "node": "Enviar aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar aviso": {
+      "main": [
+        [
+          {
+            "node": "Anotar aviso",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Anotar aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay algo que decir?": {
+      "main": [
+        [
+          {
+            "node": "Enviar por WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Escribió algo más?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar lo que falta": {
+      "main": [
+        [
+          {
+            "node": "Pedir respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "CitasErrores0001"
+  },
+  "pinData": {},
+  "tags": [],
+  "versionId": "2d61a0fb-b2a3-5b18-90e2-212526950611"
+}

@@ -1,0 +1,1017 @@
+{
+  "id": "CitasTelegram001",
+  "name": "Citas · Telegram",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Telegram\nn8n le pregunta a Telegram si hay mensajes, así que no hace falta una dirección pública ni un túnel.\n\nLa escucha empieza al **publicar** este flujo. Lo que llegue con la computadora apagada espera hasta 24 horas.",
+        "width": 480,
+        "height": 260,
+        "color": 7
+      },
+      "id": "62646313-0193-53d0-b24c-d4e3d0ddf12d",
+      "name": "Nota telegram",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -440
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Filtro y espera\nLa base descarta repetidos, otros bots, grupos y stickers, y deja en visto a quien insiste en otro tema. Una nota de voz se pasa antes a texto, con límites por día.\n\nTambién calcula cuánto esperar por si la persona sigue escribiendo. Si la atiende alguien de recepción, le pasa el mensaje y calla.",
+        "width": 440,
+        "height": 260,
+        "color": 7
+      },
+      "id": "f460a5f9-1e25-5ccb-ab19-b171152bd658",
+      "name": "Nota filtro tg",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        460,
+        -440
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Respuesta\nResponde **Citas · Asistente**, en mensajes cortos y con pausas. Si el mensaje pide confirmar una cita, salen dos botones. También reacciona, cita el mensaje que contesta y manda stickers o la tarjeta de la cita: lo decide la base.\n\nSi un envío falla por un momento, lo intenta 3 veces; si no se puede, pasa el caso a recepción.\n\nSi la persona escribió algo más, o la IA se quedó sin conexión, espera lo que falte y contesta (como mucho 5 vueltas).",
+        "width": 1580,
+        "height": 260,
+        "color": 7
+      },
+      "id": "7f258e79-de74-5e6a-bfda-c8825fb33348",
+      "name": "Nota respuesta tg",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        -440
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Avisos a recepción\nAl final, avisa al chat o grupo de recepción si alguien pidió una persona o algo salió mal. Recepción contesta respondiendo a ese aviso.",
+        "width": 520,
+        "height": 150,
+        "color": 7
+      },
+      "id": "e4192667-28f5-5d65-8b16-a479d4b4d474",
+      "name": "Nota avisos tg",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        600
+      ]
+    },
+    {
+      "parameters": {
+        "descripcion": "Asistente virtual de la Clínica Dental Quinual, una clínica ficticia: esto es una demostración.\n\nPuede preguntar por servicios, precios y horarios, y agendar, cambiar o cancelar una cita.\n\nNo escriba datos personales reales.",
+        "descripcionCorta": "Demostración de un asistente de citas con IA. La clínica es ficticia."
+      },
+      "id": "42291a38-c4be-526b-adfa-39170a3ce0d2",
+      "name": "Mensajes de Telegram",
+      "type": "CUSTOM.telegramEscucha",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CitasTelegBot001",
+          "name": "Citas · Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT m FROM recibir_telegram($1::jsonb) AS m;",
+        "options": {
+          "connectionTimeout": 10,
+          "queryReplacement": "={{ [JSON.stringify($json).replace(/(?<!\\\\)((?:\\\\\\\\)*)\\\\u0000/g, '$1')] }}"
+        }
+      },
+      "id": "c918872b-a2a6-5ab0-b00c-2bc16383048c",
+      "name": "Leer mensaje",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f4a8d15a-47e9-5c32-94cd-17f5f7dacaec",
+                    "leftValue": "={{ $json.m?.accion }}",
+                    "rightValue": "atender",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Atender"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "6213172d-9fb7-55f6-88f2-52253ca8d58e",
+                    "leftValue": "={{ $json.m?.accion }}",
+                    "rightValue": "avisar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Avisar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2337f162-95cf-589f-98fb-18e0302e94c6",
+                    "leftValue": "={{ $json.m?.accion }}",
+                    "rightValue": "escuchar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Escuchar"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "714b0166-eeb7-5343-976f-5a35ca6ad537",
+      "name": "¿Qué hacer con él?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json.m.espera }}",
+        "unit": "seconds"
+      },
+      "id": "c029fc03-723a-5edd-bf33-64b02a570184",
+      "name": "Esperar por si sigue",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        -100
+      ],
+      "webhookId": "deaa49f6-32e3-5e1d-a9ab-23c002274b56"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "CitasAsistente01",
+          "mode": "id"
+        },
+        "mode": "each",
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "contacto": "={{ $json.m?.contacto ?? $json.contacto }}",
+            "mensaje_id": "={{ String($json.m?.mensaje_id ?? $json.ultimo ?? '') }}",
+            "tipo": "continuar"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "contacto",
+              "displayName": "contacto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "mensaje_id",
+              "displayName": "mensaje_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "tipo",
+              "displayName": "tipo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "texto",
+              "displayName": "texto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "espera",
+              "displayName": "espera",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1f130c50-6e00-51ce-8022-2cc35dc8abfb",
+      "name": "Pedir respuesta",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1000,
+        60
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT r->>'contacto' AS contacto, r->>'respuesta' AS output, (r->>'salida_id')::bigint AS salida_id,\n       coalesce((r->>'pendientes')::int, 0) AS pendientes, coalesce((r->>'espera')::numeric, 0) AS espera, r->>'ultimo' AS ultimo\nFROM rescatar_turno($1::text) AS r\nWHERE r IS NOT NULL;",
+        "options": {
+          "connectionTimeout": 10,
+          "queryReplacement": "={{ [$json.contacto ?? $json.m?.contacto ?? $('Leer mensaje').item.json.m.contacto] }}"
+        }
+      },
+      "id": "2700ea1b-0a47-5895-8ef1-f776cf498b32",
+      "name": "Rescatar respuesta",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1240,
+        220
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "373bc5c0-757a-5e50-881d-199fb4a7c75e",
+              "leftValue": "={{ $json.pendientes > 0 && $runIndex < 5 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0e740e1a-5862-569f-97c9-c342e72e72f0",
+      "name": "¿Escribió algo más?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        2120,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a FROM avisos_para_recepcion('telegram') AS a;",
+        "options": {
+          "connectionTimeout": 10
+        }
+      },
+      "id": "fd4e95dc-f09e-5e8a-92e3-575955a260e4",
+      "name": "Avisos para recepción",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        520,
+        620
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.a.destino.chat_id }}",
+        "text": "={{ $json.a.texto.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "9799b703-353a-5c77-abe4-c15e95f121e8",
+      "name": "Enviar aviso",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        760,
+        620
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CitasTelegBot001",
+          "name": "Citas · Telegram"
+        }
+      },
+      "webhookId": "0367b91d-7e9a-514f-a26e-8e036ab3a46f",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT registrar_aviso($1::int, $2::text, $3::text);",
+        "options": {
+          "connectionTimeout": 10,
+          "queryReplacement": "={{ [$('Avisos para recepción').item.json.a.derivacion_id, $json.result ? ['tg', $json.result.chat.id, $json.result.message_id].join(':') : null, $json.error ? String($json.error.description ?? $json.error.message ?? $json.error).slice(0, 500) : null] }}"
+        }
+      },
+      "id": "3a597b06-8543-5056-ac2c-96428b118258",
+      "name": "Anotar aviso",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1000,
+        620
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cb6cd658-302a-5e4d-9f23-beb32ffa8030",
+              "leftValue": "={{ $json.m?.callado !== true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "3ca5bbf6-4d3f-550b-bc2b-2c62c9a7631a",
+      "name": "¿Va a responder?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1000,
+        -140
+      ]
+    },
+    {
+      "parameters": {
+        "operacion": "escribiendo",
+        "chat": "={{ ($json.m?.contacto ?? $json.contacto).split(':')[1] }}"
+      },
+      "id": "200d035e-2409-5c9c-8e1f-0e56b02c773b",
+      "name": "Escribiendo en Telegram",
+      "type": "CUSTOM.telegramResponde",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        -140
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CitasTelegBot001",
+          "name": "Citas · Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b4cd7c8b-6ee1-517b-90f0-e33aaf81dca5",
+              "name": "contacto",
+              "value": "={{ $json.contacto ?? $json.m.contacto }}",
+              "type": "string"
+            },
+            {
+              "id": "32b90664-8a9f-5c23-9fb0-88cd64dadcb0",
+              "name": "chat",
+              "value": "={{ ($json.contacto ?? $json.m.contacto).split(':')[1] }}",
+              "type": "string"
+            },
+            {
+              "id": "c18402c1-4d9c-5f12-8edf-07c315e8a595",
+              "name": "texto",
+              "value": "={{ $json.output ?? $json.m?.aviso ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "8137b705-4d88-5eb8-ba5e-ad4cb4d1bf88",
+              "name": "salida_id",
+              "value": "={{ $json.salida_id ?? $json.m?.salida_id ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "9f3a855a-9e0c-5ca5-8a1b-d3d83fb2f5bf",
+              "name": "botones",
+              "value": "={{ $json.m?.botones ?? ($json.por_confirmar ? ['Sí, confirmo', 'No, quiero cambiar algo'] : []) }}",
+              "type": "array"
+            },
+            {
+              "id": "f7b5dbb1-e8bd-52e9-8c93-759116231854",
+              "name": "pendientes",
+              "value": "={{ $json.pendientes ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "4ecfb8c8-0d22-5430-a74f-33a3f9cbb5e8",
+              "name": "espera",
+              "value": "={{ $json.espera ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "076801ca-df39-5298-8741-5275589878ca",
+              "name": "ultimo",
+              "value": "={{ $json.ultimo ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "1ff48790-93fe-5cbf-8bc4-f61da491d8a8",
+              "name": "gestos",
+              "value": "={{ typeof $json.gestos === 'string' ? $json.gestos : JSON.stringify($json.m?.gestos ?? {}) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c01c8d7d-5236-5bb7-b2f4-66c47c91cf8d",
+      "name": "Mensaje por enviar",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1460,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "operacion": "enviar",
+        "chat": "={{ $json.chat }}",
+        "texto": "={{ $json.texto }}",
+        "botones": "={{ $json.botones }}",
+        "gestos": "={{ $json.gestos }}"
+      },
+      "id": "d70538f2-ce37-50af-b5ac-bc6ada54a32a",
+      "name": "Enviar por Telegram",
+      "type": "CUSTOM.telegramResponde",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        60
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CitasTelegBot001",
+          "name": "Citas · Telegram"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT registrar_envio($1::bigint, $2::text, $3::text), $4::text AS contacto, $5::int AS pendientes, $6::numeric AS espera, $7::text AS ultimo;",
+        "options": {
+          "connectionTimeout": 10,
+          "queryReplacement": "={{ [$('Mensaje por enviar').item.json.salida_id || null, $json.externo, $json.error, $('Mensaje por enviar').item.json.contacto, $('Mensaje por enviar').item.json.pendientes, $('Mensaje por enviar').item.json.espera, $('Mensaje por enviar').item.json.ultimo] }}"
+        }
+      },
+      "id": "e639885d-825b-522a-a142-7ef8ace93b40",
+      "name": "Anotar envío",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1900,
+        60
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json.espera }}",
+        "unit": "seconds"
+      },
+      "id": "dc88e5d2-db53-55a8-a660-4f135826e2d7",
+      "name": "Esperar lo que falta",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2340,
+        60
+      ],
+      "webhookId": "9924c2f0-244c-5f8c-8d97-4e926ebfcc38"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "3bdc4e1d-9bb1-59c2-a4c6-ef30b958d7f5",
+      "name": "Cada 5 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT s AS m FROM seguimientos() AS s;",
+        "options": {
+          "connectionTimeout": 10
+        }
+      },
+      "id": "8c42b829-4b29-5bf3-8321-7d8c2b48b568",
+      "name": "Seguimientos",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        240,
+        420
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500
+    },
+    {
+      "parameters": {
+        "content": "## 5. Seguimientos\nCada 5 minutos: recuerda una sola vez la cita que quedó sin confirmar y avisa el día anterior a cada cita. No usa la IA.",
+        "width": 480,
+        "height": 150,
+        "color": 7
+      },
+      "id": "1030c9f7-6449-52ec-97e6-6dc17ea05a35",
+      "name": "Nota seguimientos",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "archivo": "={{ $json.m.archivo }}",
+        "maximo": "={{ $json.m.maximo }}",
+        "modelo": "gpt-transcribe"
+      },
+      "id": "81ca1775-c418-5fb2-8b74-625269d0aa38",
+      "name": "Escuchar nota de voz",
+      "type": "CUSTOM.telegramTranscribe",
+      "typeVersion": 1,
+      "position": [
+        640,
+        220
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "CitasTelegBot001",
+          "name": "Citas · Telegram"
+        },
+        "openAiApi": {
+          "id": "CitasOpenAi00001",
+          "name": "Citas · OpenAI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT m FROM recibir_audio($1::bigint, $2::text, $3::text, $4::text) AS m;",
+        "options": {
+          "connectionTimeout": 10,
+          "queryReplacement": "={{ [$('Leer mensaje').item.json.m.mensaje_id, $json.texto, $json.error, $execution.id] }}"
+        }
+      },
+      "id": "d95ced12-0a92-5d2f-8280-c7023b70188d",
+      "name": "Anotar lo que dijo",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        860,
+        220
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "CitasPostgres001",
+          "name": "Citas · Base de datos"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500
+    }
+  ],
+  "connections": {
+    "Mensajes de Telegram": {
+      "main": [
+        [
+          {
+            "node": "Leer mensaje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer mensaje": {
+      "main": [
+        [
+          {
+            "node": "¿Qué hacer con él?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Avisos para recepción",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Qué hacer con él?": {
+      "main": [
+        [
+          {
+            "node": "Esperar por si sigue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mensaje por enviar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escuchar nota de voz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar por si sigue": {
+      "main": [
+        [
+          {
+            "node": "¿Va a responder?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Pedir respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedir respuesta": {
+      "main": [
+        [
+          {
+            "node": "Mensaje por enviar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rescatar respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rescatar respuesta": {
+      "main": [
+        [
+          {
+            "node": "Mensaje por enviar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Escribió algo más?": {
+      "main": [
+        [
+          {
+            "node": "Esperar lo que falta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisos para recepción": {
+      "main": [
+        [
+          {
+            "node": "Enviar aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar aviso": {
+      "main": [
+        [
+          {
+            "node": "Anotar aviso",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Anotar aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensaje por enviar": {
+      "main": [
+        [
+          {
+            "node": "Enviar por Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar por Telegram": {
+      "main": [
+        [
+          {
+            "node": "Anotar envío",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar envío": {
+      "main": [
+        [
+          {
+            "node": "¿Escribió algo más?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar lo que falta": {
+      "main": [
+        [
+          {
+            "node": "¿Va a responder?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Pedir respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cada 5 minutos": {
+      "main": [
+        [
+          {
+            "node": "Seguimientos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seguimientos": {
+      "main": [
+        [
+          {
+            "node": "Mensaje por enviar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escuchar nota de voz": {
+      "main": [
+        [
+          {
+            "node": "Anotar lo que dijo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anotar lo que dijo": {
+      "main": [
+        [
+          {
+            "node": "¿Qué hacer con él?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Va a responder?": {
+      "main": [
+        [
+          {
+            "node": "Escribiendo en Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "CitasErrores0001"
+  },
+  "pinData": {},
+  "tags": [],
+  "versionId": "0ea2a63f-ebe9-57b6-866c-4c6afcb761d8"
+}
