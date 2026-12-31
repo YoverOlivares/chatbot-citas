@@ -29,8 +29,9 @@ Lee AGENTS.md y docs/arquitectura.md. Antes de escribir código:
 1. Dime si ya existe algo que lo resuelva, y qué archivos habría que tocar.
 2. Escribe la prueba que hoy falla y muéstramela.
 
-Después haz el cambio más pequeño que la haga pasar. No arregles otras cosas de paso: si ves algo, anótalo aparte.
-Termina con herramientas/probar.sh en "Todo bien." y redacta el texto del pull request, con lo que no pudiste probar.
+Después haz el cambio más pequeño que la haga pasar. No arregles otras cosas de paso: si ves
+algo, anótalo aparte. Termina con herramientas/probar.sh en "Todo bien." y redacta el texto del
+pull request, con lo que no pudiste probar.
 ````
 
 ## Un problema de seguridad

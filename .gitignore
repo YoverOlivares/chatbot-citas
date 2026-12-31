@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Los ajustes de cada quien a compose.yaml
+compose.override.yaml
+
 node_modules/
 .DS_Store
 *.dump

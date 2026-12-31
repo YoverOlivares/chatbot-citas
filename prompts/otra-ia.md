@@ -7,23 +7,25 @@ En el editor se hace a mano en cinco minutos: borra el nodo **Modelo** del flujo
 ````text
 Cambia la IA de este chatbot a [Claude, con el modelo ...]. Lee primero AGENTS.md.
 
-Comprueba en la documentación oficial el nombre exacto del modelo, su precio y qué parámetros acepta. No confíes en tu
-memoria.
+Comprueba en la documentación oficial el nombre exacto del modelo, su precio y qué parámetros
+acepta. No confíes en tu memoria.
 
-1. En flujos/asistente.json, reemplaza el nodo "Modelo" por el de mi proveedor. Queda conectado a "Asistente" y a
-   "¿Vuelve en serio?". Quita el Extra Body, que es propio de OpenAI. Conserva un tope de 1500 tokens de respuesta y
-   15 segundos por llamada, con 3 reintentos.
-2. En instalar.sh, pide la clave de mi proveedor en lugar de la de OpenAI y compruébala como hoy. La credencial se crea
-   igual que las otras.
-3. Las notas de voz las transcribe OpenAI. [Déjalas apagadas, con audios_por_dia = 0 / sigue usando OpenAI solo para
-   eso / usa otro servicio: ...].
-4. En pruebas/simulador.mjs, agrega la API de mi proveedor, para que la prueba completa siga sin gastar.
+1. En flujos/asistente.json, reemplaza el nodo "Modelo" por el de mi proveedor. Queda conectado
+   a "Asistente" y a "¿Vuelve en serio?". Quita el Extra Body, que es propio de OpenAI. Conserva
+   un tope de 1500 tokens de respuesta y 15 segundos por llamada, con 3 reintentos.
+2. En instalar.sh, pide la clave de mi proveedor en lugar de la de OpenAI y compruébala como
+   hoy. La credencial se crea igual que las otras.
+3. Las notas de voz las transcribe OpenAI. [Déjalas apagadas, con audios_por_dia = 0 / sigue
+   usando OpenAI solo para eso / usa otro servicio: ...].
+4. En pruebas/simulador.mjs, agrega la API de mi proveedor, para que la prueba completa siga sin
+   gastar.
 5. herramientas/probar.sh tiene que terminar en "Todo bien."
 
 DESPUÉS, CON LA IA DE VERDAD
-Pídeme permiso, porque gasta. Corre el flujo "Citas · Pruebas" tres veces y dime, por caso, cuántas veces salió REVISAR.
-Compara el costo y el tiempo de respuesta con los de antes. Si algo falla, ajusta primero los ejemplos de tono, que pesan
-más que las reglas, y repite solo esos casos con la constante SOLO del nodo "Conversaciones".
+Pídeme permiso, porque gasta. Corre el flujo "Citas · Pruebas" tres veces y dime, por caso,
+cuántas veces salió REVISAR. Compara el costo y el tiempo de respuesta con los de antes. Si algo
+falla, ajusta primero los ejemplos de tono, que pesan más que las reglas, y repite solo esos
+casos con la constante SOLO del nodo "Conversaciones".
 
 No aflojes una comprobación para que pase. Si el modelo no da la talla, dímelo.
 ````
