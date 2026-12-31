@@ -68,7 +68,7 @@ flowchart LR
   C <--> N[n8n<br>lleva los mensajes]
   N <--> IA[IA<br>entiende y propone]
   N <--> B[(PostgreSQL<br>reglas, agenda y límites)]
-  B -. avisos .-> R([Recepción])
+  N -. avisos .-> R([Recepción])
 ```
 
 El flujo de Telegram, en n8n:
