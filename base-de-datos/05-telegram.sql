@@ -167,7 +167,13 @@ BEGIN
 
   IF p_error IS NULL AND v_texto ~ '[[:alnum:]]' THEN
     IF silencio(quien) IS NOT NULL THEN  -- quedó en pausa o en visto mientras se escuchaba
-      UPDATE mensajes SET texto = v_texto, estado = 'descartado', revision = 'visto' WHERE id = v_msj.id;
+      IF es_emergencia(v_texto) THEN
+        UPDATE mensajes SET texto = v_texto, estado = 'atendido', revision = 'emergencia' WHERE id = v_msj.id;
+        e := responder_emergencia(quien.id, quien.sesion, v_texto);
+        IF e->>'accion' <> 'ignorar' THEN RETURN NEXT e || jsonb_build_object('contacto', quien.id); END IF;
+      ELSE
+        UPDATE mensajes SET texto = v_texto, estado = 'descartado', revision = 'visto' WHERE id = v_msj.id;
+      END IF;
       RETURN;
     ELSIF quien.con_recepcion_hasta > ahora() THEN  -- lo atiende una persona: se le pasa lo que dijo
       UPDATE mensajes SET texto = v_texto, estado = 'atendido', revision = 'recepcion' WHERE id = v_msj.id;

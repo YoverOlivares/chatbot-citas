@@ -191,18 +191,46 @@ CREATE OR REPLACE FUNCTION habla_del_negocio(p text) RETURNS boolean LANGUAGE sq
   FROM configuracion cfg, (SELECT normalizar(p)) AS x(t);
 $$;
 
--- "Me muero de dolor" es una forma de hablar y no cuenta.
+-- Ideas de muerte o de hacerse daño, en español, portugués e inglés. "Me muero de hambre" o "me quiero morir de vergüenza"
+-- son formas de hablar y se apartan antes. Para que reconozca otra frase, se agrega una alternativa en su grupo.
 CREATE OR REPLACE FUNCTION quiere_morir(p text) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
-  SELECT normalizar(p) ~ '(me quiero|quiero|quisiera|voy a|pienso) (morir|morirme|matar|matarme|suicidar)|no quiero (seguir )?viv|quitarme la vida|suicid(arme|io)|hacerme dano';
+  SELECT regexp_replace(t, '\m(mori|muer|murie|morr|mat(o|ar|arme|ando)|die|dying)\w*( me)? (del?|por|of|from) (?!(la )?(verdad|una vez|trist|depre|soled|angust))(la |el |un[oa]?s? )?\w+', ' ', 'g') ~ (
+    -- Querer morir
+    '\m(quier[oe]|quisiera|prefier[oe]|prefer\w+|deseo|ganas|gustaria|voy a|pienso|quero|queria|vou|vontade|penso)\M.{0,15}\m(morir|morrer)(me|se)?\M|\mojala\M.{0,12}\mm(urier|uert)\w+|\m(estar|estaria|estuviera|melhor) m(ue|o)rt[oa]\M'
+    -- Matarse
+    '|(?<!\mvai )\mme (quiero |quisiera |voy a |pienso |puedo )?mat(o|ar)\M|\mmatar(me|se)\M|\mse (quiere|quiso|va a|intento) (matar|ahorcar)\M|\msuicid\w*|\mahorcar(me|se)\M'
+    '|\m(acabar|terminar|fin|quitar\w*|sacar\w*|tirar)\M.{0,12}\m(la|mi|su|esta|minha) (propi[oa] |propria )?vida\M|\m(tirar|lanzar|arrojar|aventar|pular)(me|se)?\M.{0,15}\m(puente|edificio|balcon|ventana|techo|tren|ponte|predio)\M'
+    -- No querer vivir
+    '|\mn(o|ao) (quiero|quero|deseo|puedo|aguanto|vale la pena|tiene sentido|tengo ganas de|tenho vontade de)( ya| mas| mais)?( seguir| continuar)? (viv\w+|estar viv[oa]|exist\w+|despertar)\M|\mdejar de (vivir|existir)\M|\mpara que vivo\M|\m(mejor|melhor) (sin mi|sem mim)\M'
+    -- Hacerse daño
+    '|\m(hacer|hice|hago|haciendo|fazer)(me|se)? (mucho )?(dano|mal a mim)\M|\mcort\w* (las |los |mis |os |meus )?(venas|munecas|brazos|pulsos)\M|\msobredosis\M|\m(tom|trag|beb)\w+ (veneno|lejia|raticida)\M'
+    '|\m(tom|trag|engol)\w+\M.{0,12}\m(tod[oa]s|monton|much[oa]s|frasco|caja|demasiad[oa]s)\M.{0,12}\m(pastillas|comprimidos|remedios)\M'
+    -- Inglés
+    '|\m(kill|hurt|harm|cut)(ing|ting)? (my|him|her) ?self\M|\m(end|ending|take|taking) my (own )?life\M|\m(want|wanna|going|ready)( to)? (die|be dead)\M|\m(don''?t|not) (want to|wanna) (live|be alive|exist|wake up)\M|\m(better off|rather be|wish i (was|were)) dead\M|\moverdos\w*|\mbetter off without me\M|\m(cut|slit)\w* my (wrists?|veins)\M|\m(swallow|take|took)\w* .{0,12}\m(all|bottle)\M.{0,12}\mpills\M')
+  FROM (SELECT regexp_replace(normalizar(p), '\mk(ier|isier)', 'qu\1', 'g')) AS x(t);
 $$;
 
--- Lo que no puede esperar.
+-- Lo que no puede esperar. Ante la duda, sí: lo peor que pasa es un aviso de más.
 CREATE OR REPLACE FUNCTION es_emergencia(p text) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
-  SELECT t ~ 'no (para|deja|paran|dejan) de sangrar|sangr\w* (mucho|muchisimo|demasiado|sin parar|y no para)|hemorragia|mucha sangre'
-      OR t ~ 'no (puedo|puede|logro) (respirar|tragar)|(me|se) ahog(o|a)\M|dificultad para (respirar|tragar)'
-      OR (t ~ '(hinch|inflam)' AND t ~ 'fiebre')
-      OR t ~ '(golpe|accidente|me cai|se cayo).{0,60}(diente|muela|boca|cara|mandibula)'
-      OR quiere_morir(p)
+  SELECT quiere_morir(p)
+    OR t ~ (
+      -- Respirar y tragar
+      '\mn(o|ao) (me |le )?(puedo|puede|logr[oa]|consigo|consegue|posso|pode) (ni |bien |casi )?(r+espirar|tragar|engolir)\M|\mn(o|ao) r+espir(o|a|amos)\M|\m(cuesta|dificultad|dificil|dificuldade|problemas|trouble|hard|struggling)\M.{0,12}\m(r+espir|trag|engol|breath|swallow)\w*'
+      '|\m(me|se)( estoy| esta)? (ahog|asfixi)\w+\M(?! de (la )?risa)|\mahogando\M|\msufoc\w+|\m(atragant|engasg)\w+|\mchoking\M|\mfalta (el |de |o )?a(ire|r)\M|\m(can''?t|cannot) (breathe|swallow)\M|\mshort(ness)? of breath\M'
+      '|\m(cierra|cerro|cerrando|cerrada|hinch\w+|inch\w+|inflam\w+|fechando|closing|swelling|swollen)\M.{0,15}\m(garganta|lengua|lingua|cuello|throat|tongue)\M|\m(garganta|lengua|lingua|cuello|throat|tongue)\M.{0,15}\m(cierra|cerrando|hinch\w+|inch\w+|fechando|closing|swelling|swollen)\M|\malergica\M|\manafil\w+|\mallergic reaction\M'
+      -- Perder el conocimiento, el corazón
+      '|\m(desmay|desmai|convuls|inconsci)\w+|\mperd\w+ (el |la |a |o )?(conocimiento|con?s?ciencia)\M|\m(passed out|fainted|unconscious|seizure)\M|\minfarto\M|\mheart attack\M'
+      '|\m(duel\w+|dolor|presion|opresion|doi|dor|pain|hurts?|pressure)\M.{0,20}\m(pecho|peito|chest)\M|\m(pecho|peito|chest)\M.{0,12}\m(duel\w+|apriet\w+|doi|pain|hurts?)\M|\m(adormec|dorm|entumec)\w+\M.{0,25}\mbrazo\M')
+    -- Lo que sigue también se pregunta antes de un tratamiento: "¿la extracción sangra mucho?" no es una emergencia, "¿por qué me sangra tanto?" sí.
+    OR (NOT (p ~ '\?' AND t !~ '\m(me|mi|mis|le|nos|estoy|tengo|tiene|sangro|sangrando|ayer|hoy|hace|ayuda|i|my|he|she|meu|minha)\M') AND t ~ (
+      -- Sangrado
+      '\m(sangr|bleed)\w*\M.{0,40}\m(much\w+|demasiado|bastante|tanto|sin parar|sem parar|chorros|n(o|ao) (se )?(para|deja|detiene|corta|estanca)|horas|muito|demais|a lot|heavily|won''?t stop)\M|\mdesangr\w+|\mhemorragi\w*'
+      '|\mn(o|ao) (me |se |le )?(para|deja|detiene|corta|estanca)\M.{0,15}\msangr?u?e?\w*|\m(much\w+|harta|llen[oa] de|perdiendo|escup\w+|muito) sang(re|ue)\M|\msangre\M.{0,10}\mno (se )?(para|detiene|corta)\M|\m(won''?t|can''?t|doesn''?t|not) stop (the )?bleeding\M'
+      -- Hinchazón con fiebre
+      '|\m(hinch|inch|inflam|flemon|absceso|swell|swollen)\w*\M.{0,60}\m(fiebre|febre|fever)\M|\m(fiebre|febre|fever)\M.{0,60}\m(hinch|inch|inflam|flemon|absceso|swell|swollen)\w*'
+      -- Golpes
+      '|\m(golpe\w*|accident\w*|atropell\w*|choque|choc\w+|cai|caida|pegaron|pelotazo|punetazo|patada|fell|hit|blow|knock\w*|punched|kicked|pancada|bati|bateu|(se cayo|caiu)(?! (la |el |mi |una? |a |o |um )?(resina|curacion|corona|puente|pieza|protesis|bracket|empaste|funda|diente|muela|restaur|obtur|coroa|dente)))\M.{0,60}\m(dientes?|muelas?|boca|cara|mandibula|labios?|tooth|teeth|mouth|face|jaw|dentes?|rosto)\M'
+      '|\m(dientes?|muelas?|boca|cara|mandibula|labios?|dentes?|rosto)\M.{0,40}\m(golpe|accidente|caida|choque|pelotazo|punetazo|patada|acidente|queda)\M'))
   FROM (SELECT normalizar(p)) AS x(t);
 $$;
 
@@ -913,6 +941,28 @@ CREATE OR REPLACE FUNCTION escuchar(p_mensaje bigint) RETURNS jsonb LANGUAGE sql
   RETURNING jsonb_build_object('accion', 'escuchar', 'contacto', m.contacto_id, 'mensaje_id', m.id, 'archivo', m.audio->>'archivo', 'maximo', cfg.segundos_audio);
 $$;
 
+-- Ni en silencio ni sin cupo se deja sola a una persona en peligro. Va sin la IA: así una máquina no puede abusar.
+CREATE OR REPLACE FUNCTION responder_emergencia(p_contacto text, p_sesion integer, p_texto text)
+RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+  v_aviso text;
+  v_id    bigint;
+BEGIN
+  PERFORM avisar_a_recepcion(p_contacto, 'Posible emergencia: ' || p_texto, true, 'sistema');
+  IF EXISTS (SELECT 1 FROM mensajes m WHERE m.contacto_id = p_contacto AND m.direccion = 'salida'
+                AND m.revision = 'emergencia' AND m.creado_en > ahora() - interval '10 minutes') THEN
+    RETURN jsonb_build_object('accion', 'ignorar', 'motivo', 'emergencia');
+  END IF;
+  SELECT CASE WHEN quiere_morir(p_texto)
+    THEN 'Siento mucho que esté pasando por esto. Soy un asistente virtual y no puedo acompañarle como merece. En ' || cfg.linea_de_ayuda || ', le escuchan gratis las 24 horas. Por favor, no se quede solo.'
+    ELSE 'Si es una emergencia, vaya ya a emergencias del hospital más cercano. Ya le avisé a recepción.' END
+    INTO STRICT v_aviso FROM configuracion cfg;
+  INSERT INTO mensajes (contacto_id, direccion, texto, estado, sesion, revision, creado_en)
+  VALUES (p_contacto, 'salida', v_aviso, 'enviado', p_sesion, 'emergencia', ahora())
+  RETURNING id INTO v_id;
+  RETURN jsonb_build_object('accion', 'avisar', 'motivo', 'emergencia', 'aviso', v_aviso, 'salida_id', v_id);
+END $$;
+
 -- Primer filtro. Devuelve qué hacer con el mensaje: atender, escuchar, avisar o ignorar.
 -- p_audio trae el archivo y los segundos, si es una nota de voz que se puede pasar a texto.
 CREATE OR REPLACE FUNCTION recibir_mensaje(
@@ -935,6 +985,8 @@ DECLARE
   v_turnos  integer;
   v_silencio text;
   v_firme   boolean;
+  v_emergencia boolean;
+  v_sin_cupo boolean;
   v_dudoso  boolean := false;
   v_espera  numeric;
   v_pausa   text;
@@ -967,9 +1019,9 @@ BEGIN
     FROM mensajes m
    WHERE m.contacto_id = quien.id AND m.direccion = 'entrada' AND m.creado_en > ahora() - interval '24 hours';
 
-  SELECT count(*) INTO v_total
+  SELECT count(*) INTO v_total  -- solo respuestas de la IA: lo ignorado no gasta el cupo común
     FROM mensajes m
-   WHERE m.direccion = 'entrada' AND m.creado_en > ahora() - interval '24 hours' AND m.contacto_id NOT LIKE 'prueba:%';
+   WHERE m.direccion = 'salida' AND m.turno IS NOT NULL AND m.creado_en > ahora() - interval '24 hours' AND m.contacto_id NOT LIKE 'prueba:%';
 
   SELECT count(*) INTO v_respuestas  -- las que costaron: las de la IA
     FROM mensajes m
@@ -987,6 +1039,8 @@ BEGIN
    WHERE m.contacto_id = quien.id AND m.direccion = 'entrada'
      AND m.creado_en > greatest(ahora() - make_interval(mins => cfg.minutos_rafaga), quien.volvio_en, quien.reiniciado_en);
 
+  v_emergencia := es_emergencia(v_texto);
+  v_sin_cupo := quien.id NOT LIKE 'prueba:%' AND (v_total >= cfg.mensajes_por_dia_total OR v_respuestas >= cfg.respuestas_por_dia);
   v_silencio := silencio(quien);
   IF v_dia > cfg.mensajes_por_dia AND NOT coalesce(quien.pausado_hasta > ahora() AND quien.pausa_motivo = 'dia', false) THEN
     v_pausa := 'dia'; v_motivo := format('Pausa automática: más de %s mensajes en un día.', cfg.mensajes_por_dia);
@@ -994,7 +1048,7 @@ BEGIN
     v_pausa := 'repite'; v_motivo := format('Pausa automática: repitió %s veces el mismo texto; puede ser una respuesta automática.', cfg.textos_iguales);
   ELSIF v_silencio IS NULL AND v_turnos >= cfg.turnos_por_rafaga THEN
     v_firme := contesta_como_maquina(quien.id) OR coalesce(quien.volvio_en > ahora() - interval '24 hours', false);
-    IF NOT v_firme AND (es_emergencia(v_texto) OR (habla_del_negocio(v_texto) AND NOT suena_automatico(quien.id, v_texto))) THEN
+    IF NOT v_firme AND (v_emergencia OR (habla_del_negocio(v_texto) AND NOT suena_automatico(quien.id, v_texto))) THEN
       UPDATE contactos SET volvio_en = ahora() WHERE id = quien.id;  -- es largo, pero va en serio: no hay por qué cortarlo
     ELSE
       v_pausa := CASE WHEN v_firme THEN 'bot' ELSE 'rafaga' END;
@@ -1007,30 +1061,30 @@ BEGIN
            pausa_motivo = v_pausa, silencio_desde = ahora(), consultas_vuelta = 0 WHERE id = quien.id;
     UPDATE mensajes SET estado = 'descartado', revision = 'pausa' WHERE contacto_id = quien.id AND direccion = 'entrada' AND (id = v_id OR estado = 'pendiente');
     IF v_pausa <> 'rafaga' THEN PERFORM avisar_a_recepcion(quien.id, v_motivo, false, 'sistema'); END IF;
-    IF v_silencio IS NOT NULL THEN RETURN jsonb_build_object('accion', 'ignorar', 'motivo', 'en_pausa'); END IF;  -- ya se le había avisado
-    v_aviso := CASE v_pausa
-      WHEN 'rafaga' THEN 'Me están llegando muchos mensajes seguidos, así que voy a parar un rato. Si necesita una cita o tiene una consulta de la clínica, dígamelo y seguimos.'
-      ELSE 'Me llegaron muchos mensajes seguidos y voy a parar un rato. Ya le avisé a recepción para que le escriba una persona.' END;
-    v_motivo := 'pausa';
-
-  ELSIF v_silencio IS NOT NULL AND es_emergencia(v_texto) THEN
-    IF v_silencio IN ('pausa', 'visto') THEN
-      PERFORM levantar_silencio(quien.id);
-    ELSE
-      -- Ni ignorado se le deja solo en una emergencia. Va sin la IA: así una máquina no puede abusar de esto.
-      PERFORM avisar_a_recepcion(quien.id, 'Posible emergencia: ' || v_texto, true, 'sistema');
-      IF EXISTS (SELECT 1 FROM mensajes m WHERE m.contacto_id = quien.id AND m.revision = 'emergencia' AND m.creado_en > ahora() - interval '10 minutes') THEN
-        RETURN jsonb_build_object('accion', 'ignorar', 'motivo', 'emergencia');
-      END IF;
-      v_aviso := CASE WHEN quiere_morir(v_texto)
-        THEN 'Siento mucho que esté pasando por esto. Soy un asistente virtual y no puedo acompañarle como merece. En ' || cfg.linea_de_ayuda || ', le escuchan gratis las 24 horas. Por favor, no se quede solo.'
-        ELSE 'Si es una emergencia, vaya ya a emergencias del hospital más cercano. Ya le avisé a recepción.' END;
-      v_motivo := 'emergencia';
+    IF NOT v_emergencia THEN
+      IF v_silencio IS NOT NULL THEN RETURN jsonb_build_object('accion', 'ignorar', 'motivo', 'en_pausa'); END IF;  -- ya se le había avisado
+      v_aviso := CASE v_pausa
+        WHEN 'rafaga' THEN 'Me están llegando muchos mensajes seguidos, así que voy a parar un rato. Si necesita una cita o tiene una consulta de la clínica, dígamelo y seguimos.'
+        ELSE 'Me llegaron muchos mensajes seguidos y voy a parar un rato. Ya le avisé a recepción para que le escriba una persona.' END;
+      v_motivo := 'pausa';
     END IF;
+  END IF;
+
+  -- Regla única: una emergencia se atiende antes que cualquier límite, pausa o filtro.
+  IF v_emergencia THEN
+    IF v_pausa IS NULL AND v_silencio IN ('pausa', 'visto') AND NOT v_sin_cupo AND v_tipo = 'text' THEN
+      PERFORM levantar_silencio(quien.id);
+    END IF;
+    IF v_pausa IS NOT NULL OR v_silencio IN ('firme', 'ignorado') OR v_sin_cupo OR v_tipo <> 'text' THEN
+      RETURN responder_emergencia(quien.id, v_sesion, v_texto);
+    END IF;
+
+  ELSIF v_pausa IS NOT NULL THEN
+    NULL;  -- ya quedó armado el aviso de pausa
 
   ELSIF v_silencio IS NOT NULL THEN
     IF v_silencio IN ('pausa', 'visto') AND v_tipo = 'text' AND v_texto <> '' AND NOT suena_automatico(quien.id, v_texto)
-       AND v_respuestas < cfg.respuestas_por_dia AND v_total <= cfg.mensajes_por_dia_total THEN
+       AND (quien.id LIKE 'prueba:%' OR (v_respuestas < cfg.respuestas_por_dia AND v_total < cfg.mensajes_por_dia_total)) THEN
       IF habla_del_negocio(v_texto) THEN
         PERFORM levantar_silencio(quien.id);
       ELSIF quien.consultas_vuelta < cfg.consultas_por_pausa THEN
@@ -1046,19 +1100,19 @@ BEGIN
     RETURN jsonb_build_object('accion', 'ignorar', 'motivo', 'publicidad');
   END IF;
 
-  IF v_aviso IS NOT NULL OR v_dudoso THEN
+  IF v_emergencia OR v_aviso IS NOT NULL OR v_dudoso THEN
     NULL;  -- ya está decidido
-  ELSIF v_total > cfg.mensajes_por_dia_total AND quien.id NOT LIKE 'prueba:%' THEN
+  ELSIF v_total >= cfg.mensajes_por_dia_total AND quien.id NOT LIKE 'prueba:%' THEN
     IF EXISTS (SELECT 1 FROM mensajes m WHERE m.contacto_id = quien.id AND m.revision = 'cupo' AND m.creado_en > ahora() - interval '12 hours') THEN
       RETURN jsonb_build_object('accion', 'ignorar', 'motivo', 'cupo');
     END IF;
-    v_aviso := 'Hoy ya no puedo responder más mensajes. Escríbame mañana, por favor. Si es una emergencia, vaya al hospital más cercano.';
+    v_aviso := 'Hoy ya no puedo responder más mensajes. Escríbame mañana, por favor. Si es una emergencia, vaya al hospital más cercano. Si está pasando por un momento difícil, en ' || cfg.linea_de_ayuda || ', le escuchan gratis las 24 horas.';
     v_motivo := 'cupo';
   ELSIF v_respuestas >= cfg.respuestas_por_dia AND quien.id NOT LIKE 'prueba:%' THEN
     IF EXISTS (SELECT 1 FROM mensajes m WHERE m.contacto_id = quien.id AND m.revision = 'tope' AND m.creado_en > ahora() - interval '24 hours') THEN
       RETURN jsonb_build_object('accion', 'ignorar', 'motivo', 'tope');
     END IF;
-    v_aviso := 'Por hoy ya conversamos bastante y no voy a poder seguir respondiéndole. Mañana con gusto continuamos. Si es una emergencia, vaya al hospital más cercano.';
+    v_aviso := 'Por hoy ya conversamos bastante y no voy a poder seguir respondiéndole. Mañana con gusto continuamos. Si es una emergencia, vaya al hospital más cercano. Si está pasando por un momento difícil, en ' || cfg.linea_de_ayuda || ', le escuchan gratis las 24 horas.';
     v_motivo := 'tope';
   ELSIF v_tipo IN ('audio', 'voice', 'image', 'video', 'document', 'location', 'contacts') THEN
     v_motivo := 'solo_texto';

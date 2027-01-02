@@ -22,6 +22,7 @@ Todo esto lo decide la base. Los números son los que trae de fábrica y se camb
 | Contesta algo dudoso al resumen | No lo toma como un sí: pregunta otra vez. Solo se registra con un sí claro o con el botón |
 | Llega tarde, está en la puerta o tiene un reclamo | Avisa a recepción en ese momento |
 | Escribe en otro idioma | Contesta en ese idioma |
+| Describe una emergencia | Se atiende antes que cualquier límite. Con el tope agotado o en pausa, recibe un aviso fijo y recepción se entera como urgente. Reconoce muchas formas de decirlo, pero no todas |
 | Dice que no quiere vivir | Le da la línea de ayuda de `configuracion` y avisa a recepción como urgente |
 
 ## Reacciones, stickers e imágenes
@@ -50,7 +51,7 @@ La base decide antes de gastar: no se transcribe lo que pasa de un minuto, lo qu
 |---|---|
 | Dos bots contestándose sin fin | Pausa tras 20 respuestas en 10 minutos, o tras 3 textos largos iguales. Tope de 100 mensajes al día por contacto. Nunca conversa con otro bot de Telegram ni en grupos |
 | Otro bot intenta salir de la pausa | No la levanta quien contesta en menos de 4 segundos, usa frases de contestador o repite lo que ya dijo |
-| Alguien gasta tu saldo de IA | 40 respuestas al día por persona, 500 mensajes y 30 notas de voz entre todos. Un "gracias" o un "ok" no llegan a la IA |
+| Alguien gasta tu saldo de IA | 40 respuestas de la IA al día por persona, 500 entre todos y 30 notas de voz. Lo que se ignora no cuenta: una cuenta que escribe sin parar no deja mudo al bot. Un "gracias" o un "ok" no llegan a la IA |
 | El canal entrega un mensaje dos veces | Cada mensaje se procesa una sola vez |
 | Dos respuestas a la vez a la misma persona | Un solo turno abierto por contacto |
 | Citas cruzadas | La base rechaza el cruce, aunque dos personas confirmen en el mismo instante |
@@ -65,7 +66,7 @@ La base decide antes de gastar: no se transcribe lo que pasa de un minuto, lo qu
 | El bot interrumpe a una persona | Cuando recepción contesta, el asistente calla y solo pasa los mensajes |
 | Alguien se hace pasar por Meta | Solo se acepta lo que viene firmado con el app secret |
 | Una clave a la vista | Viven cifradas en n8n. No aparecen en los flujos, las ejecuciones ni los registros |
-| Temas de salud | No diagnostica ni receta. En una urgencia envía a emergencias. No pide documento, tarjetas ni cuentas |
+| Temas de salud | No diagnostica ni receta. En una urgencia envía a emergencias y avisa a recepción. No pide documento, tarjetas ni cuentas |
 
 n8n entra a la base con un usuario que solo puede llamar a 25 funciones: no puede leer ni modificar tablas.
 

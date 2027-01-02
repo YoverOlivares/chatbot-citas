@@ -27,7 +27,7 @@ CREATE TABLE configuracion (
   turnos_por_rafaga      smallint NOT NULL DEFAULT 20  CHECK (turnos_por_rafaga > 0),   -- respuestas en pocos minutos; varios mensajes juntos valen uno
   minutos_rafaga         smallint NOT NULL DEFAULT 10  CHECK (minutos_rafaga > 0),
   mensajes_por_dia       smallint NOT NULL DEFAULT 100 CHECK (mensajes_por_dia > 0),
-  mensajes_por_dia_total smallint NOT NULL DEFAULT 500 CHECK (mensajes_por_dia_total > 0),  -- entre todos: cuida el saldo de la IA
+  mensajes_por_dia_total smallint NOT NULL DEFAULT 500 CHECK (mensajes_por_dia_total > 0),  -- respuestas de la IA entre todos en 24 horas: cuida el saldo sin que una sola cuenta lo agote
   textos_iguales         smallint NOT NULL DEFAULT 3   CHECK (textos_iguales > 1),
   minutos_pausa          smallint NOT NULL DEFAULT 60  CHECK (minutos_pausa > 0),
 

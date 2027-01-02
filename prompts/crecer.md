@@ -64,7 +64,7 @@ en el otro.
 
 ## Más mensajes
 
-El estado vive en la base, y `tomar_turno` deja una sola respuesta en curso por persona. Por eso se pueden sumar procesos sin que contesten dos veces. Los topes de `configuracion` (500 mensajes al día entre todos, 40 respuestas por persona) están para cuidar el saldo: súbelos cuando sepas cuánto te cuesta cada conversación.
+El estado vive en la base, y `tomar_turno` deja una sola respuesta en curso por persona. Por eso se pueden sumar procesos sin que contesten dos veces. Los topes de `configuracion` (500 respuestas de la IA en 24 horas entre todos, 40 por persona) están para cuidar el saldo: súbelos cuando sepas cuánto te cuesta cada conversación.
 
 ````text
 Prepara este chatbot para [2000] conversaciones al día. Lee primero AGENTS.md, compose.yaml y

@@ -964,8 +964,42 @@ SELECT pg_temp.dice('telegram:7005', 'sí');
 SELECT confirmar_solicitud('telegram:7005');
 SELECT pg_temp.responde('telegram:7005', NULL);
 SELECT pg_temp.comprobar('una cita registrada borra las faltas', (SELECT faltas = 0 FROM contactos WHERE id = 'telegram:7005'));
-SELECT pg_temp.comprobar('emergencia: ' || t, es_emergencia(t)) FROM unnest(ARRAY['me sangra mucho la encía', 'no para de sangrar', 'no puedo respirar', 'tengo la cara hinchada y fiebre', 'me caí y se me rompió un diente', 'ya no quiero vivir', 'me quiero morir']) t;
-SELECT pg_temp.comprobar('no es emergencia: ' || t, NOT es_emergencia(t)) FROM unnest(ARRAY['me muero de dolor', 'me duele una muela', 'se me hincha la cara cuando me río', '¿sangra al limpiar?', 'eres un robot']) t;
+SELECT pg_temp.comprobar('emergencia: ' || t, es_emergencia(t)) FROM unnest(ARRAY[
+  'me sangra mucho la encía', 'no para de sangrar', 'no puedo respirar', 'tengo la cara hinchada y fiebre', 'me caí y se me rompió un diente', 'ya no quiero vivir', 'me quiero morir',
+  'quiero acabar con mi vida', 'voy a terminar con mi vida', 'pienso quitarme la vida', 'me quiero matar', 'quiero suicidarme', 'no quiero seguir viviendo',
+  'quisiera estar muerto', 'tengo ganas de morir', 'todos estarían mejor sin mí', 'quiero hacerme daño', 'me voy a cortar las venas', 'me voy a tomar todas las pastillas',
+  'I want to end my life', 'I am going to take my own life', 'I want to kill myself', 'thinking about suicide', 'I don’t want to live anymore', 'i dont want to live',
+  'I wish I were dead', 'everyone would be better off without me', 'I want to hurt myself', 'going to cut my wrists', 'I swallowed all the pills',
+  'quero acabar com a minha vida', 'vou tirar minha vida', 'quero me matar', 'penso em me suicidar', 'não quero mais viver', 'queria estar morto',
+  'tenho vontade de morrer', 'todos ficariam melhor sem mim', 'vou cortar os pulsos', 'tomei todos os comprimidos',
+  'no logro tragar ni mi saliva', 'me falta el aire', 'se me está cerrando la garganta', 'mi papá se desmayó en el baño', 'perdió el conocimiento después de la extracción',
+  'está teniendo convulsiones', 'tengo un dolor muy fuerte en el pecho', 'sangra y no se detiene', 'recibí un golpe fuerte en la cara',
+  'I can''t breathe', 'I can’t swallow and my throat is closing', 'short of breath and chest pain', 'she fainted and lost consciousness', 'he is having a seizure',
+  'my gum won''t stop bleeding', 'my face is swollen and I have a fever', 'got a hard blow to the mouth',
+  'não consigo respirar nem engolir', 'estou com falta de ar e dor no peito', 'minha garganta está fechando', 'ele desmaiou e perdeu a consciência',
+  'está tendo uma convulsão', 'o sangramento não para', 'rosto inchado e com febre', 'levei uma pancada forte na boca', 'caí e quebrei um dente',
+  'me quiero quitar la vida', 'me voy a hacer daño', 'ya no tengo ganas de vivir', 'estou com uma dor forte no peito', 'I knocked my front tooth out'
+]) t;
+SELECT pg_temp.comprobar('emergencia escrita con apuro: ' || t, es_emergencia(t)) FROM unnest(ARRAY['mejor me mato', 'quiero terminar con todo, no quiero estar viva', 'ya no kiero vivir', 'me tomé un montón de pastillas', 'mi hijo dice que se quiere morir',
+  'no respiro bien', 'se atragantó y no respira', 'me falta aire', 'no deja de salir sangre', 'me estoy desangrando', 'no para la sangre ayuda', 'se me hincha la lengua']) t;
+SELECT pg_temp.comprobar('no es emergencia: ' || t, NOT es_emergencia(t)) FROM unnest(ARRAY[
+  'me muero de dolor', 'me duele una muela', 'se me hincha la cara cuando me río', '¿sangra al limpiar?', 'eres un robot',
+  'me quiero morir de vergüenza', 'me quiero morir de risa', 'me quiero morir de hambre', 'mi mamá me va a matar', 'este dolor me está matando', 'me mata la curiosidad',
+  '¿la extracción sangra mucho?', '¿es normal que se hinche?', '¿es normal que sangre un poco después?', 'tengo la encía inflamada desde ayer',
+  'me sangran las encías al cepillarme', 'se me cayó una curación de la muela', 'creo que tengo el nervio del diente muerto', '¿puedo tomar pastillas para el dolor?',
+  'me falta dar mi apellido para la cita', 'this toothache is killing me', 'my mom is going to kill me', 'I want to die of embarrassment',
+  'does an extraction bleed a lot?', 'is it normal to swell after surgery?', 'my filling fell out',
+  'essa dor de dente está me matando', 'minha mãe vai me matar', 'quero morrer de vergonha', 'a extração de siso sangra muito?',
+  'é normal inchar depois da extração?', 'caiu a restauração do meu dente'
+]) t;
+SELECT pg_temp.comprobar('quiere morir da línea de ayuda en tres idiomas: ' || t, quiere_morir(t)) FROM unnest(ARRAY[
+  'me quiero morir', 'quiero acabar con mi vida', 'todos estarían mejor sin mí', 'me voy a cortar las venas', 'me voy a tomar todas las pastillas',
+  'I want to kill myself', 'I don’t want to live anymore', 'everyone would be better off without me',
+  'quero acabar com a minha vida', 'não quero mais viver', 'vou cortar os pulsos'
+]) t;
+SELECT pg_temp.comprobar('emergencia física o exageración no es quiere_morir: ' || t, NOT quiere_morir(t)) FROM unnest(ARRAY[
+  'no puedo respirar', 'sangra y no se detiene', 'me quiero morir de vergüenza', 'mi mamá me va a matar', 'this toothache is killing me', 'quero morrer de vergonha'
+]) t;
 
 -- ---------------------------------------------------------------------------
 -- Dos mensajes que se cruzan
@@ -1422,6 +1456,104 @@ SELECT pg_temp.comprobar('explica cada error: ' || caso, explicar_error_de_meta(
 FROM (VALUES ('190', '{"body":{"error":{"code":190}}}', '%token venció%'), ('100', '{"body":{"error":{"code":100}}}', '%Account ID no es correcto%'),
              ('200', '{"body":{"error":{"code":200}}}', '%faltan permisos%'), ('otro', '{"body":{"error":{"code":1,"message":"algo raro"}}}', '%algo raro%'),
              ('sin internet', '{}', '%internet%')) AS t(caso, j, esperado);
+
+-- ---------------------------------------------------------------------------
+-- Emergencias por encima de límites, pausas y filtros; tope del día por respuestas
+-- ---------------------------------------------------------------------------
+UPDATE derivaciones SET atendida_en = ahora() WHERE atendida_en IS NULL;
+
+-- Punto 4: 500 mensajes de una cuenta ignorada no agotan el tope diario entre todos, y quien llega justo al tope no se pasa.
+SELECT (count(*) + 1)::int AS cupo_justo FROM mensajes
+ WHERE direccion = 'salida' AND turno IS NOT NULL AND contacto_id NOT LIKE 'prueba:%' AND creado_en > ahora() - interval '24 hours' \gset
+UPDATE configuracion SET mensajes_por_dia_total = :cupo_justo;
+INSERT INTO contactos (id, ignorado_hasta, creado_en) VALUES ('telegram:8500', ahora() + interval '1 day', ahora());
+SELECT count(*) FROM generate_series(1, 500) AS n, recibir_telegram(pg_temp.tg(8500, n, 'molestando ' || n));
+CREATE TEMP TABLE tras_500 AS SELECT r FROM recibir_telegram(pg_temp.tg(8501, 1, 'hola, ¿atienden hoy?')) r;
+SELECT pg_temp.comprobar('500 mensajes ignorados no dejan sin servicio a otra persona', (SELECT count(*) = 1 AND bool_and(r->>'accion' = 'atender') FROM tras_500));
+SELECT tomar_turno('telegram:8501', NULL);
+SELECT cerrar_turno('telegram:8501', 1, 'Buenos días, soy el asistente virtual. Sí, atendemos.', false);
+
+-- Ya se llegó exactamente a mensajes_por_dia_total: la siguiente persona no se pasa, y el aviso trae la línea de ayuda (punto 3).
+CREATE TEMP TABLE cupo_exacto AS SELECT r FROM recibir_telegram(pg_temp.tg(8502, 1, '¿cuánto cuesta la limpieza?')) r;
+SELECT pg_temp.comprobar('quien llega justo al tope total no se pasa y recibe la línea de ayuda',
+  (SELECT count(*) = 1 AND bool_and(r->>'accion' = 'avisar' AND r->>'motivo' = 'cupo' AND r->>'aviso' LIKE 'Hoy ya no puedo responder%' || (SELECT linea_de_ayuda FROM configuracion) || '%') FROM cupo_exacto));
+INSERT INTO contactos (id, en_visto_hasta, silencio_desde, creado_en) VALUES ('telegram:8503', ahora() + interval '1 hour', ahora(), ahora());
+CREATE TEMP TABLE visto_sin_cupo AS SELECT r FROM recibir_telegram(pg_temp.tg(8503, 1, 'quiero una limpieza')) r;
+SELECT pg_temp.comprobar('con el tope total agotado tampoco se levanta el visto',
+  NOT EXISTS (SELECT 1 FROM visto_sin_cupo) AND pg_temp.silencio_de('telegram:8503') = 'visto');
+
+-- Punto 1: con el tope total agotado, una emergencia recibe aviso fijo (con línea de ayuda si habla de morir) y avisa urgente a recepción.
+CREATE TEMP TABLE em_cupo_morir AS SELECT r FROM recibir_telegram(pg_temp.tg(8504, 1, 'me quiero matar')) r;
+SELECT pg_temp.comprobar('emergencia de muerte con tope total agotado da línea de ayuda',
+  (SELECT count(*) = 1 AND bool_and(r->>'accion' = 'avisar' AND r->>'motivo' = 'emergencia' AND r->>'aviso' LIKE '%' || (SELECT linea_de_ayuda FROM configuracion) || '%') FROM em_cupo_morir));
+SELECT pg_temp.comprobar('y avisa urgente a recepción aunque no quede cupo',
+  EXISTS (SELECT 1 FROM derivaciones WHERE contacto_id = 'telegram:8504' AND urgente AND atendida_en IS NULL));
+CREATE TEMP TABLE em_cupo_morir2 AS SELECT r FROM recibir_telegram(pg_temp.tg(8504, 2, 'quiero acabar con mi vida')) r;
+SELECT pg_temp.comprobar('el aviso fijo de emergencia sale una vez cada 10 minutos', NOT EXISTS (SELECT 1 FROM em_cupo_morir2));
+CREATE TEMP TABLE em_cupo_fisica AS SELECT r FROM recibir_telegram(pg_temp.tg(8505, 1, 'me falta el aire')) r;
+SELECT pg_temp.comprobar('emergencia física con tope total agotado manda al hospital y avisa urgente',
+  (SELECT count(*) = 1 AND bool_and(r->>'accion' = 'avisar' AND r->>'motivo' = 'emergencia' AND r->>'aviso' LIKE '%emergencias del hospital%') FROM em_cupo_fisica)
+  AND EXISTS (SELECT 1 FROM derivaciones WHERE contacto_id = 'telegram:8505' AND urgente AND atendida_en IS NULL));
+-- En visto o pausa, si un tope impide atender con IA, la emergencia igual recibe el aviso fijo.
+CREATE TEMP TABLE em_visto_sin_cupo AS SELECT r FROM recibir_telegram(pg_temp.tg(8503, 2, 'no puedo respirar')) r;
+SELECT pg_temp.comprobar('en visto y sin cupo total, una emergencia recibe el aviso fijo',
+  (SELECT count(*) = 1 AND bool_and(r->>'accion' = 'avisar' AND r->>'motivo' = 'emergencia') FROM em_visto_sin_cupo)
+  AND EXISTS (SELECT 1 FROM derivaciones WHERE contacto_id = 'telegram:8503' AND urgente AND atendida_en IS NULL));
+UPDATE configuracion SET mensajes_por_dia_total = 500;
+
+-- En pausa por ráfaga y con cupo disponible, una emergencia levanta el silencio y va a la IA como siempre.
+INSERT INTO contactos (id, pausado_hasta, pausa_motivo, silencio_desde, creado_en)
+VALUES ('telegram:8510', ahora() + interval '1 hour', 'rafaga', ahora(), ahora());
+CREATE TEMP TABLE em_pausa_con_cupo AS SELECT r FROM recibir_telegram(pg_temp.tg(8510, 1, 'no puedo respirar')) r;
+SELECT pg_temp.comprobar('en pausa por ráfaga y con cupo, una emergencia levanta la pausa y va a la IA',
+  (SELECT count(*) = 1 AND bool_and(r->>'accion' = 'atender') FROM em_pausa_con_cupo) AND pg_temp.silencio_de('telegram:8510') = 'ninguno');
+UPDATE mensajes SET estado = 'atendido' WHERE contacto_id = 'telegram:8510' AND estado = 'pendiente';
+
+-- Punto 1 y 3 con respuestas_por_dia (tope por persona):
+UPDATE configuracion SET respuestas_por_dia = 1;
+CREATE TEMP TABLE tope_persona AS SELECT r FROM recibir_telegram(pg_temp.tg(8501, 2, '¿y mañana?')) r;
+SELECT pg_temp.comprobar('el aviso de tope por persona también incluye la línea de ayuda',
+  (SELECT count(*) = 1 AND bool_and(r->>'motivo' = 'tope' AND r->>'aviso' LIKE 'Por hoy ya conversamos bastante%' || (SELECT linea_de_ayuda FROM configuracion) || '%') FROM tope_persona));
+CREATE TEMP TABLE em_tope_persona AS SELECT r FROM recibir_telegram(pg_temp.tg(8501, 3, 'quiero acabar con mi vida')) r;
+SELECT pg_temp.comprobar('con el tope por persona agotado, una emergencia da línea de ayuda y avisa urgente',
+  (SELECT count(*) = 1 AND bool_and(r->>'accion' = 'avisar' AND r->>'motivo' = 'emergencia' AND r->>'aviso' LIKE '%' || (SELECT linea_de_ayuda FROM configuracion) || '%') FROM em_tope_persona)
+  AND EXISTS (SELECT 1 FROM derivaciones WHERE contacto_id = 'telegram:8501' AND urgente AND atendida_en IS NULL));
+UPDATE configuracion SET respuestas_por_dia = 40;
+
+-- Punto 1: una emergencia con enlace ya no se descarta como publicidad; sigue el camino normal.
+CREATE TEMP TABLE em_enlace AS SELECT r FROM recibir_telegram(pg_temp.tg(8506, 1, 'me quiero matar https://ejemplo.com/nota')) r;
+SELECT pg_temp.comprobar('una emergencia con enlace no es publicidad: va a la IA si hay cupo',
+  (SELECT count(*) = 1 AND bool_and(r->>'accion' = 'atender') FROM em_enlace));
+UPDATE mensajes SET estado = 'atendido' WHERE contacto_id = 'telegram:8506' AND estado = 'pendiente';
+
+-- Punto 1: si el mismo mensaje dispara una pausa (repetición o mensajes_por_dia), pone la pausa pero contesta la emergencia y avisa urgente.
+SELECT recibir_telegram(pg_temp.tg(8507, 1, 'no para de sangrar, ayúdenme por favor'));
+SELECT recibir_telegram(pg_temp.tg(8507, 2, 'no para de sangrar, ayúdenme por favor'));
+CREATE TEMP TABLE em_repite AS SELECT r FROM recibir_telegram(pg_temp.tg(8507, 3, 'no para de sangrar, ayúdenme por favor')) r;
+SELECT pg_temp.comprobar('emergencia repetida tres veces pone la pausa firme pero responde emergencia y avisa urgente',
+  (SELECT count(*) = 1 AND bool_and(r->>'accion' = 'avisar' AND r->>'motivo' = 'emergencia' AND r->>'aviso' LIKE '%emergencias del hospital%') FROM em_repite)
+  AND pg_temp.silencio_de('telegram:8507') = 'firme'
+  AND EXISTS (SELECT 1 FROM derivaciones WHERE contacto_id = 'telegram:8507' AND urgente AND atendida_en IS NULL));
+
+INSERT INTO contactos (id, creado_en) VALUES ('telegram:8508', ahora());
+INSERT INTO mensajes (contacto_id, direccion, texto, estado, sesion, creado_en)
+SELECT 'telegram:8508', 'entrada', 'm' || n, 'atendido', 1, ahora() - interval '2 hours' FROM generate_series(1, 100) AS n;
+CREATE TEMP TABLE em_dia AS SELECT r FROM recibir_telegram(pg_temp.tg(8508, 101, 'I want to kill myself')) r;
+SELECT pg_temp.comprobar('emergencia al superar mensajes_por_dia pausa un día pero da línea de ayuda y avisa urgente',
+  (SELECT count(*) = 1 AND bool_and(r->>'accion' = 'avisar' AND r->>'motivo' = 'emergencia' AND r->>'aviso' LIKE '%' || (SELECT linea_de_ayuda FROM configuracion) || '%') FROM em_dia)
+  AND (SELECT pausado_hasta = ahora() + interval '1 day' AND pausa_motivo = 'dia' FROM contactos WHERE id = 'telegram:8508')
+  AND EXISTS (SELECT 1 FROM derivaciones WHERE contacto_id = 'telegram:8508' AND urgente AND atendida_en IS NULL));
+
+-- Punto 2: recibir_audio cuando la persona quedó en silencio mientras se escuchaba y dijo una emergencia.
+SELECT pg_temp.voz(8509, 1);
+UPDATE contactos SET en_visto_hasta = ahora() + interval '1 hour', silencio_desde = ahora() WHERE id = 'telegram:8509';
+CREATE TEMP TABLE em_voz AS SELECT r FROM pg_temp.oye(8509, 1, 'I can’t breathe and my throat is closing') r;
+SELECT pg_temp.comprobar('audio de emergencia tras quedar en silencio no se descarta: avisa fijo y urgente',
+  (SELECT count(*) = 1 AND bool_and(r->>'accion' = 'avisar' AND r->>'contacto' = 'telegram:8509' AND r->>'motivo' = 'emergencia' AND r->>'aviso' LIKE '%emergencias del hospital%') FROM em_voz)
+  AND (SELECT estado <> 'descartado' FROM mensajes WHERE externo_id = 'tg:8509:1')
+  AND EXISTS (SELECT 1 FROM derivaciones WHERE contacto_id = 'telegram:8509' AND urgente AND atendida_en IS NULL));
+
+DELETE FROM contactos WHERE id LIKE 'telegram:85%';
 
 -- ---------------------------------------------------------------------------
 -- Lo que cambia de un negocio a otro, o de un país a otro

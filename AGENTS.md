@@ -21,7 +21,7 @@ Chatbot que da citas por chat. La IA conversa y propone; la base de datos decide
 3. **El programa entra como `citas_bot`**, que solo puede llamar a funciones. No le des permisos sobre las tablas.
 4. **Dos citas no se cruzan** porque lo impide una restricción de la tabla, no una revisión previa.
 5. **Todo mensaje se procesa una sola vez**, por su identificador en el canal.
-6. **Ninguna conversación puede quedar en bucle.** Los límites de `configuracion` son la defensa: no los quites ni los saltes.
+6. **Ninguna conversación puede quedar en bucle.** Los límites de `configuracion` son la defensa: no los quites ni los saltes. Solo una emergencia pasa por encima, con un aviso fijo y sin IA.
 7. **La persona siempre sabe que habla con un asistente virtual.**
 8. **Si algo falla, nadie se queda sin respuesta:** se reintenta una vez y después el caso pasa a recepción.
 9. **Las claves viven en las credenciales de n8n o en `.env`.** Nunca en el código, los flujos, los registros ni este repositorio.

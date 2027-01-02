@@ -41,7 +41,7 @@ En la tabla `configuracion`. Por ejemplo: `UPDATE configuracion SET desvios_maxi
 | `desvios_maximos` | 3 | A la cuántas veces de irse por otro tema queda en visto |
 | `horas_en_visto` | 6 | Cuánto dura el visto |
 | `respuestas_por_dia` | 40 | Respuestas de la IA al día por persona |
-| `mensajes_por_dia_total` | 500 | Mensajes al día entre todos |
+| `mensajes_por_dia_total` | 500 | Respuestas de la IA al día entre todos. Lo que se ignora no cuenta |
 | `audios_por_dia` | 10 | Notas de voz al día por persona. 0 para no escuchar ninguna |
 | `audios_por_dia_total` | 30 | Las mismas, entre todos |
 | `segundos_audio` | 60 | La nota de voz más larga que escucha |
@@ -54,6 +54,8 @@ En la tabla `configuracion`. Por ejemplo: `UPDATE configuracion SET desvios_maxi
 | `gestos` | `true` | Reacciones, stickers e imágenes |
 | `dias_guardar` | 30 | Días que se guardan las conversaciones. 0 para no borrarlas nunca |
 | `reinicio` | `true` | El comando `/reiniciar`. Con pacientes reales, `false`: también levanta las pausas |
+
+Una emergencia pasa antes que estos límites: recibe un aviso fijo y recepción se entera como urgente.
 
 ## La IA
 
