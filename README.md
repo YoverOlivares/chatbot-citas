@@ -8,7 +8,7 @@ Agenda, cambia y cancela citas por chat, contesta dudas y le pasa el caso a una 
 
 **La IA conversa. La base de datos decide.** La IA nunca escribe en la agenda: arma un resumen, y la cita se registra solo si la persona acepta. Si dice que agendó y no agendó, la respuesta se corrige antes de salir.
 
-El ejemplo es una clínica dental ficticia de Cajamarca, Perú. [Cambiarlo por tu negocio](prompts/otro-negocio.md) es completar un prompt.
+El ejemplo es una clínica dental ficticia de Cajamarca, Perú. Para llevarlo al tuyo hay [un prompt](prompts/otro-negocio.md) que guía a un agente de IA por los ocho pasos: datos, textos, tono, imágenes y pruebas.
 
 ## Qué hace
 

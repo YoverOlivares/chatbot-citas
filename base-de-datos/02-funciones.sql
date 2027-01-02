@@ -260,8 +260,10 @@ CREATE OR REPLACE FUNCTION numero_en_chat(p_externo text) RETURNS bigint LANGUAG
   SELECT substring(p_externo FROM '^tg:[^:]+:(\d+)')::bigint;
 $$;
 
+-- De usted o de tú. "Su nombre quedó registrado" lo menciona, pero no lo pide.
 CREATE OR REPLACE FUNCTION pide_el_nombre(p text) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
-  SELECT coalesce(normalizar(p) ~ '(nombre y (el )?apellido|su (nombre|apellido)|a nombre de quien|nombre completo)', false);
+  SELECT coalesce(normalizar(p) ~ ('nombre y (el |su |tu )?apellido|nombre completo|a nombre de quien|\mcomo (te llamas|se llama (usted|quien|la persona))'
+    || '|\m(su|tu) (nombre|apellido)\M(?! (ya |no )?(quedo|esta|aparece|figura|es)\M)'), false);
 $$;
 
 -- El paciente no aceptó, o pidió algo distinto a lo que se le propuso.

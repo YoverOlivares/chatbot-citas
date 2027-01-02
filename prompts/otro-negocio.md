@@ -23,17 +23,21 @@ MI NEGOCIO
 - ¿Es un negocio real o una demostración?: [real]
 
 QUÉ CAMBIAR
-1. base-de-datos/06-datos-demo.sql: todos los datos. es_demo va en false si el negocio es real.
+1. base-de-datos/06-datos-demo.sql: todos los datos. Si el negocio es real, es_demo y reinicio
+   van en false: con reinicio en true, cualquiera escribe /reiniciar y se quita las pausas.
    En "palabras" pon los comienzos de palabra propios de mi rubro, en minúsculas y sin tildes.
    En "linea_de_ayuda", la línea oficial de prevención del suicidio de mi país: búscala en una
    fuente oficial y dime cuál usaste.
 2. La zona horaria, en .env (ZONA_HORARIA).
 3. Los textos que nombran a la clínica. Encuéntralos con:
-     grep -rnEi "cl[ií]nica|dental|odont|muela|diente" base-de-datos/0[1-5]*.sql flujos nodo-telegram/*.js
-   Cambia lo que lee la persona o la IA. No renombres columnas, funciones, parámetros ni
-   herramientas: "paciente" puede seguir llamándose así por dentro.
-   Si pasas de usted a tú, cambia también los mensajes fijos que escribe la base, en 02, 03 y 05.
-   Los botones "Sí, confirmo" y "No, quiero cambiar algo" se quedan: la base los reconoce.
+     grep -rnEi \
+       "cl[ií]nica|dental|dentist|odont|muela|diente|tratamiento|evaluaci[oó]n|paciente" \
+       base-de-datos/0[1-5]*.sql flujos nodo-telegram/*.js
+   Cambia lo que lee la persona o la IA, incluidos los avisos a recepción. "paciente" aparece
+   mucho en el código: cámbialo en las frases, no en columnas, funciones, parámetros ni
+   herramientas.
+   Si pasas de usted a tú, cambia también los mensajes fijos que escribe la base, en 02, 03 y
+   05. Los botones "Sí, confirmo" y "No, quiero cambiar algo" se quedan: la base los reconoce.
 4. Las expresiones que reconocen mi rubro, en 02-funciones.sql: pide_los_precios (los servicios
    que se contestan con palabras) y es_emergencia (los golpes en la boca). Deja lo demás de las
    emergencias.
@@ -57,15 +61,18 @@ confirmación y registro.
 
 CÓMO TERMINAR
 - herramientas/probar.sh tiene que terminar en "Todo bien."
-- El grep del punto 3 no debe devolver nada que lea una persona.
+- El grep del punto 3 no debe devolver nada que lea una persona o la IA.
 - Si algo de mi negocio no encaja, por ejemplo si dos personas atienden a la vez, no lo
   improvises: dímelo.
-- Al final, dame la lista de lo que cambiaste, lo que no pudiste comprobar y cinco mensajes para
-  que yo lo pruebe.
+- Recuérdame elegir el chat de recepción con ./telegram.sh --recepcion: sin eso nadie se entera
+  cuando alguien pide una persona.
+- Al final, dame la lista de lo que cambiaste, lo que no pudiste comprobar y cinco mensajes
+  para que yo lo pruebe.
 ````
 
 ## Cómo saber que quedó bien
 
+- Elige el chat de recepción con `./telegram.sh --recepcion` y comprueba que llegue un aviso cuando pidas hablar con una persona.
 - Pregúntale por un servicio de tu negocio y por uno que no tienes.
 - Pide una cita para un día cerrado y otra para una hora ocupada.
 - Escríbele de otro tema tres veces seguidas: a la tercera avisa que dejará de responder.

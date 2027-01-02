@@ -1299,6 +1299,17 @@ SELECT pg_temp.comprobar('y después calla', NOT EXISTS (SELECT 1 FROM recibir_t
 SELECT pg_temp.comprobar('el chat de prueba de n8n no gasta ese tope', recibir_mensaje('prueba:cupo', NULL, NULL, 'text', 'hola')->>'accion' = 'atender');
 UPDATE configuracion SET mensajes_por_dia_total = 500;
 
+-- Pedir el nombre, de usted y de tú. Si se equivoca, lo único que pasa es que no insiste.
+SELECT pg_temp.comprobar('pide el nombre: ' || t, pide_el_nombre(t))
+FROM unnest(ARRAY['¿Me da su nombre y apellido?', '¿Me dice su nombre, por favor?', '¿Cómo se llama usted?', '¿Cuál es su apellido?', '¿A nombre de quién la agendo?', '¿Me dices tu nombre?',
+                  '¿Cómo te llamas?', '¿Cuál es tu nombre completo?', 'Dime tu nombre y apellido, por favor.', 'Solo me falta tu nombre.', 'Para agendar, ¿tu nombre y apellido?']) AS t;
+SELECT pg_temp.comprobar('no pide el nombre: ' || t, NOT pide_el_nombre(t))
+FROM unnest(ARRAY['Su nombre quedó registrado.', 'Tu nombre ya está en la cita.', '¿Cómo se llama el tratamiento?', 'Su cita quedó a nombre de Ana Torres.', '¿Me dices el nombre del servicio?', '']) AS t;
+SELECT pg_temp.dice('prueba:tu_nombre', 'quiero una limpieza el martes a las 3');
+SELECT pg_temp.responde('prueba:tu_nombre', 'Hola, soy el asistente virtual. El martes tengo a las 3:00 p. m. ¿Me dices tu nombre?');
+SELECT pg_temp.comprobar('de tú, también sabe que ya pidió el nombre', pg_temp.dice('prueba:tu_nombre', 'qué lento eres')->>'contexto' ~ 'ya le pediste el nombre');
+SELECT pg_temp.comprobar('de tú, tampoco insiste con el nombre', pg_temp.responde('prueba:tu_nombre', 'Lamento la demora. ¿Cómo te llamas?') @> '{"respuesta":"Lamento la demora.","revision":"insiste"}');
+
 -- ---------------------------------------------------------------------------
 -- Otros idiomas
 -- ---------------------------------------------------------------------------
