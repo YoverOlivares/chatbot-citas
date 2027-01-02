@@ -16,7 +16,7 @@ Chatbot que da citas por chat. La IA conversa y propone; la base de datos decide
 
 ## Reglas que no se rompen
 
-1. **La IA nunca escribe en la base.** Prepara un resumen, y solo se registra si la persona acepta en un mensaje posterior.
+1. **La IA nunca escribe en la base.** Prepara un resumen, y solo se registra si la persona contesta después con un sí claro o con el botón. Lo decide `acepta()`: ante la duda, no.
 2. **El contacto lo pone el programa, nunca la IA.** Es lo que impide ver o tocar las citas de otra persona.
 3. **El programa entra como `citas_bot`**, que solo puede llamar a funciones. No le des permisos sobre las tablas.
 4. **Dos citas no se cruzan** porque lo impide una restricción de la tabla, no una revisión previa.

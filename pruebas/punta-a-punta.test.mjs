@@ -30,6 +30,18 @@ const nuevo = () => {
 };
 const peticiones = async (texto) => (await estado()).peticiones.filter((p) => p.entrada.includes(texto));
 
+// El primer día con lugar, desde pasado mañana. "cual" elige la hora: 0 es la primera y -1 la última.
+const horaLibre = async (p, cual) => {
+  for (let n = 2; ; n++) {
+    const pregunta = `¿qué horas tienen? ${p.chat}-${n}`, fecha = new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    await p.escribe(pregunta, [{ usa: 'horas_libres', con: { servicio: '1', fecha } }, { dice: `Reviso el ${n}.` }]);
+    const { resultado } = await hasta(async () => (await estado()).herramientas.find((h) => h.entrada.includes(pregunta)));
+    await p.recibe(new RegExp(`Reviso el ${n}\\.`));
+    const hora = JSON.stringify(resultado).match(/"horas":\[([^\]]*)\]/)?.[1].match(/\d\d:\d\d/g)?.at(cual);
+    if (hora) return { fecha, hora };
+  }
+};
+
 describe('El recorrido completo', { concurrency: true }, () => {
 describe('Telegram', { concurrency: true }, () => {
   test('se presenta y contesta tal cual, sin romperse con caracteres raros', async () => {
@@ -43,15 +55,7 @@ describe('Telegram', { concurrency: true }, () => {
 
   test('agenda en dos pasos: resumen con botones y confirmación', async (t) => {
     const p = nuevo();
-    let libre;
-    for (let n = 2; !libre; n++) { // el primer día con lugar, desde pasado mañana
-      const pregunta = `¿qué horas tienen? ${p.chat}-${n}`, fecha = new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-      await p.escribe(pregunta, [{ usa: 'horas_libres', con: { servicio: '1', fecha } }, { dice: `Reviso el ${n}.` }]);
-      const dia = await hasta(async () => (await estado()).herramientas.find((h) => h.entrada.includes(pregunta)));
-      const hora = JSON.stringify(dia.resultado).match(/"horas":\["(\d\d:\d\d)"/)?.[1];
-      await p.recibe(new RegExp(`Reviso el ${n}\\.`));
-      if (hora) libre = { fecha, hora };
-    }
+    const libre = await horaLibre(p, 0);
     await p.escribe('Soy Ana Ruiz Soto, esa hora está bien', [{ usa: 'preparar_cita', con: { servicio: '1', ...libre, paciente: 'Ana Ruiz Soto' } }, { dice: 'Evaluación dental para Ana Ruiz Soto. ¿Confirma?' }]);
     assert.deepEqual((await p.recibe(/¿Confirma\?/)).botones, ['Sí, confirmo', 'No, quiero cambiar algo']);
     await p.escribe('Sí, confirmo', [{ usa: 'confirmar_solicitud' }, { dice: '$CONFIRMACION' }]);
@@ -71,6 +75,18 @@ describe('Telegram', { concurrency: true }, () => {
     const p = nuevo();
     await p.escribe('hola', [{ usa: 'confirmar_solicitud' }, { dice: 'Su cita quedó registrada.' }]);
     await p.recibe(/todavía no he registrado ningún cambio/);
+  });
+
+  test('si la persona duda y la IA confirma igual, no recibe ninguna confirmación', async () => {
+    const p = nuevo();
+    const libre = await horaLibre(p, -1);
+    await p.escribe('Soy Luis Soto Paz, esa hora', [{ usa: 'preparar_cita', con: { servicio: '1', ...libre, paciente: 'Luis Soto Paz' } }, { dice: 'Evaluación dental para Luis Soto Paz. ¿Confirma?' }]);
+    await p.recibe(/¿Confirma\?/);
+    await p.escribe('déjame pensarlo', [{ usa: 'confirmar_solicitud' }, { dice: 'Su cita quedó registrada.' }]);
+    const respuesta = await p.recibe(/Todavía no está registrado/);
+    assert.equal(respuesta.tipo, 'texto');
+    assert.deepEqual(await p.recibidos('imagen'), []);
+    assert.ok((await p.recibidos()).every((r) => !/quedó registrada|Cita n\.º/.test(r.texto)));
   });
 
   test('junta lo que se escribe por partes y contesta una vez', async () => {

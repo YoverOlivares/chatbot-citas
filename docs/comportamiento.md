@@ -19,6 +19,7 @@ Todo esto lo decide la base. Los números son los que trae de fábrica y se camb
 | Deja una cita sin confirmar | A los 10 minutos se la recuerda, una sola vez y nunca de noche |
 | Tiene cita mañana | Le avisa desde las 10 de la mañana, con dos botones: vendrá o necesita cambiarla |
 | Corrige algo (`*a las 5`, `el jueves`) | No lo toma como un sí: arma otra vez el resumen con el dato nuevo |
+| Contesta algo dudoso al resumen | No lo toma como un sí: pregunta otra vez. Solo se registra con un sí claro o con el botón |
 | Llega tarde, está en la puerta o tiene un reclamo | Avisa a recepción en ese momento |
 | Escribe en otro idioma | Contesta en ese idioma |
 | Dice que no quiere vivir | Le da la línea de ayuda de `configuracion` y avisa a recepción como urgente |
@@ -53,7 +54,7 @@ La base decide antes de gastar: no se transcribe lo que pasa de un minuto, lo qu
 | El canal entrega un mensaje dos veces | Cada mensaje se procesa una sola vez |
 | Dos respuestas a la vez a la misma persona | Un solo turno abierto por contacto |
 | Citas cruzadas | La base rechaza el cruce, aunque dos personas confirmen en el mismo instante |
-| Registrar algo que la persona no aceptó | Dos pasos: primero un resumen, y solo se ejecuta si acepta en un mensaje posterior |
+| Registrar algo que la persona no aceptó | Dos pasos: primero un resumen, y solo se registra con un sí claro o con el botón en un mensaje posterior. Ante la duda, pregunta otra vez |
 | La IA dice que agendó y no agendó | Antes de responder se compara con la base, y se corrige el mensaje |
 | La IA dice que avisó a recepción y no avisó | La base deja el aviso con lo que escribió la persona |
 | La IA inventa un nombre | El nombre tiene que aparecer en lo que escribió la persona |

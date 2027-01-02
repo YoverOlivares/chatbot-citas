@@ -20,7 +20,7 @@ CREATE OR REPLACE FUNCTION ahora() RETURNS timestamptz LANGUAGE sql STABLE AS $$
 $$;
 
 CREATE OR REPLACE FUNCTION normalizar(p text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
-  SELECT translate(lower(coalesce(p, '')), 'áéíóúüñ', 'aeiouun');
+  SELECT translate(lower(coalesce(p, '')), 'áàâãäéèêëíìîïóòôõöúùûüñç’‘´`', 'aaaaaeeeeiiiiooooouuuunc''''''''' );
 $$;
 
 CREATE OR REPLACE FUNCTION dia_texto(p date) RETURNS text LANGUAGE sql IMMUTABLE AS $$
@@ -246,6 +246,48 @@ CREATE OR REPLACE FUNCTION no_acepta(p_texto text, p_accion text) RETURNS boolea
     ELSE t ~ '^\W*(no|nop|negativo|todavia|aun|espere|espera|un momento)\M'
   END
   FROM (SELECT normalizar(p_texto)) AS x(t);
+$$;
+
+-- ¿Aceptó lo que se le propuso? Solo si alguna de sus frases, entera, dice que sí, y nada en el resto lo contradice.
+-- Ante la duda, no: preguntar otra vez cuesta poco. Para que entienda otra forma de decirlo, se agrega la palabra a su lista.
+CREATE OR REPLACE FUNCTION acepta(p_texto text, p_accion text) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
+  WITH listas AS (
+    SELECT
+      string_to_array('si sip bien confirmo comfirmo confimo confirmar confirmado confirmada acepto aceptado aceptada acuerdo conforme correcto exacto supuesto parece'
+        ' yes yep yeah sure correct confirm confirmed sim', ' ') AS un_si,
+      -- También son muletillas: valen si el mensaje entero es eso.
+      string_to_array('ya ok oki okis okey okay dale dele listo vale va bueno claro sale adelante genial excelente perfecto orale simon hagale great', ' ') AS muletilla,
+      -- Acompañan sin decir que sí ni que no. Si la hora o el día son otros, lo ve corrige().
+      string_to_array('por favor porfavor fabor porfabor porfa please gracias muchas mil muy amable thanks thank you obrigado obrigada hola buenas buenos dia dias tardes noches senor senora senorita doctor doctora'
+        ' joven amigo amiga pues pe nomas ahora entonces que quiero deseo me de eso esa ese esta este la el lo mi su i it cita consulta turno reserva hora fecha cambio cancelacion para hijo hija mama papa esposo esposa hermano hermana'
+        ' y a las del am pm media cuarto una dos tres cuatro cinco seis siete ocho nueve diez once doce lunes martes miercoles jueves viernes sabado'
+        ' enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre', ' ') AS relleno,
+      -- Pedir que se haga lo que está pendiente también es un sí: "agéndela", "cámbiela", "cancelar".
+      '^(' || CASE p_accion WHEN 'cancelar' THEN 'cancel|anul' WHEN 'cambiar' THEN 'cambi|muev|mov|reprogram' ELSE 'agend|reserv|registr|separ|anot' END || ')(ar?|en?)?(me|nos|l[aeo]s?)*$' AS pedirlo,
+      -- Dudar, posponer, arrepentirse o pedir otra cosa.
+      '\m(no|nop|nope|nel|nunca|tampoco|pero|mejor|aunque|sino|luego|despues|mas (tarde|temprano|barato)|todavia|aun|esper\w+|pens\w+|piens\w+|consult(o|ar\w*)|una (consulta|pregunta|duda)|aviso|avisar\w*'
+        '|creo|quizas?|tal ?vez|depende|prefier\w+|car[oa]s?|carisim[oa]|mal|otr[oa] (hora|dia|fecha|horario)|olvid\w+|dej\w+|arrepent\w+|not|don''t|but|later|maybe|nao|depois)\M|\msim,? mas\M'
+        || CASE p_accion WHEN 'cancelar' THEN '|\m(cambi|muev|mover|reprogram)|\m(ir|voy|ire|asistir\w*|estare)\M' WHEN 'cambiar' THEN '|\m(cancel|anul)' ELSE '|\m(cancel|anul|cambi|muev|mover|reprogram)' END AS contradice
+  ), mensaje AS (
+    -- Se aparta lo que lleva un "no" que no niega, y se juntan las frases hechas.
+    SELECT regexp_replace(regexp_replace(regexp_replace(regexp_replace(t,
+             '\mno (hay|tengo|es) (ningun )?(problema|inconveniente)s?\M|\mno se preocupe\M|\mhasta luego\M'
+               || CASE WHEN p_accion = 'cancelar' THEN '|\m(ya )?no (voy a |puedo |podre |pude |quiero |alcanzo a )?(poder )?(ir|asistir|llegar|venir)\M|\mya no (voy|puedo)\M' ELSE '' END, ' ', 'g'),
+             '\m(asi es|como no|sin problemas?|sounds good|that works|pode (confirmar|ser)|((es|esta|todo|me parece) )+(muy )?(bien|correcto|perfecto|excelente|genial)' || CASE WHEN p_accion <> 'cancelar' THEN '|(ahi|alli) estare(mos)?' ELSE '' END || ')\M', 'bien', 'g'),
+             '\mde una( vez)?\M', 'dale', 'g'),
+             '([ap])\. ?m\M\.?', '\1m', 'g') AS t
+    FROM (SELECT normalizar(regexp_replace(regexp_replace(coalesce(p_texto, ''), '[👍👌✅]', ' ok ', 'g'), '[👎❌🚫]', ' no ', 'g'))) AS x(t)
+  ), frases AS (
+    -- Una pregunta nunca es un sí: se aparta antes de mirar. "siii" vale como "si".
+    SELECT bool_and(p = ANY (un_si || muletilla || relleno) OR p ~ pedirlo OR p ~ '^\d+$') AS entera, bool_or(p = ANY (un_si) OR p ~ pedirlo) AS dice_si, bool_or(p = ANY (muletilla)) AS asiente
+    FROM listas, mensaje,
+         regexp_split_to_table(regexp_replace(regexp_replace(t, '¿[^?]*\??', ';', 'g'), '[^.,;!\n?]*\?', ';', 'g'), '[.,;!¡\n]+') WITH ORDINALITY AS y(parte, n),
+         regexp_split_to_table(btrim(regexp_replace(regexp_replace(parte, '[^a-z0-9]+', ' ', 'g'), '([aeiouky])\1+', '\1', 'g')), ' ') AS z(p)
+    WHERE p <> '' GROUP BY n
+  )
+  SELECT coalesce(p_accion IN ('agendar', 'cambiar', 'cancelar') AND (SELECT t !~ contradice FROM mensaje, listas)
+     AND (bool_or(entera AND dice_si) OR (bool_and(entera) AND bool_or(asiente) AND p_texto !~ '[¿?]')), false)
+  FROM frases;
 $$;
 
 -- ¿Corrige en vez de confirmar? "*a las 5" o "el jueves" nombran otra hora u otro día que los del resumen.
@@ -683,8 +725,8 @@ BEGIN
 
   SELECT string_agg(m.texto, ' ' ORDER BY m.id) INTO v_texto
   FROM mensajes m WHERE m.contacto_id = quien.id AND m.direccion = 'entrada' AND m.turno = quien.turno;
-  IF no_acepta(v_texto, p.accion) OR corrige(v_texto, p.inicio::timestamp) THEN
-    RETURN rechazo('no_confirmo', 'El último mensaje no es una confirmación. Atienda lo que pide y, si corrige la hora, el día o el nombre, prepárelo de nuevo con el dato nuevo.',
+  IF NOT acepta(v_texto, p.accion) OR corrige(v_texto, p.inicio::timestamp) THEN
+    RETURN rechazo('no_confirmo', 'El paciente no confirmó: atienda lo que dijo y, si corrigió la hora, el día o el nombre, prepárelo de nuevo. Si no quedó claro, pídale que conteste "sí" si está de acuerdo.',
       jsonb_build_object('resumen', p.resumen));
   END IF;
 

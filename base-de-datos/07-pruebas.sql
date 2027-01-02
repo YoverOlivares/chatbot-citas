@@ -91,6 +91,70 @@ FROM unnest(ARRAY['sí', 'sí, cancélela', 'no puedo ir, cancélela por favor',
 SELECT pg_temp.comprobar('no acepta cancelar: ' || t, no_acepta(t, 'cancelar'))
 FROM unnest(ARRAY['no', 'no la cancele', 'no, ya no quiero cancelarla']) AS t;
 
+SELECT pg_temp.comprobar('sí acepta (' || accion || '): ' || t, acepta(t, accion))
+FROM (VALUES
+  -- Agendar: todas las de "acepta" y "no corrige" que son un sí, más señales fuertes, débiles, idiomas y emojis.
+  ('agendar', 'sí'), ('agendar', 'Si, confirmo'), ('agendar', 'Sí, confirmo'), ('agendar', 'dale'), ('agendar', 'ya'),
+  ('agendar', 'ok'), ('agendar', 'está bien'), ('agendar', 'no hay problema, confirmo'), ('agendar', 'claro que sí'),
+  ('agendar', 'perfecto'), ('agendar', '👍'), ('agendar', 'sí, a las 3'), ('agendar', 'a las 3 está bien'),
+  ('agendar', 'a las tres, confirmo'), ('agendar', '15:00 sí'), ('agendar', 'sí, el miércoles a las 3 p. m.'),
+  ('agendar', '*Sí*'), ('agendar', '*confirmo'), ('agendar', 'Sí, confirmo. ¿Y mi hermana puede a las 4?'),
+  ('agendar', 'ok, gracias'), ('agendar', 'sí, y otra igual a las 11 para Luz'),
+  ('agendar', 'si'), ('agendar', 'sip, por favor'), ('agendar', 'okey'), ('agendar', 'oki 👍🏽'),
+  ('agendar', 'listo, muchas gracias'), ('agendar', 'vale'), ('agendar', 'va'), ('agendar', 'bueno'), ('agendar', 'claro'),
+  ('agendar', 'sale'), ('agendar', 'adelante'), ('agendar', 'genial'), ('agendar', 'órale'), ('agendar', 'simon'),
+  ('agendar', 'de una'), ('agendar', 'hágale, por favor'), ('agendar', 'acepto'), ('agendar', 'de acuerdo'),
+  ('agendar', 'me parece bien'), ('agendar', 'correcto'), ('agendar', 'asi es'), ('agendar', 'por supuesto'),
+  ('agendar', 'agéndela por favor'), ('agendar', 'resérvela'), ('agendar', 'registreme'),
+  ('agendar', 'Sí. ¿Y aceptan Yape?'), ('agendar', 'yes, please'), ('agendar', 'sure'), ('agendar', 'sim, obrigado'),
+  ('agendar', '👌🏿'), ('agendar', '✅'), ('agendar', 'hola sí confirmo'),
+  -- Cambiar
+  ('cambiar', 'Sí, confirmo'), ('cambiar', 'sí, cámbiela de las 5 a las 3'), ('cambiar', 'cámbiela por favor'),
+  ('cambiar', 'cambiela'), ('cambiar', 'de acuerdo, cámbielo'), ('cambiar', 'dale, ahí estaré'),
+  ('cambiar', 'yes'), ('cambiar', '👍🏻'), ('cambiar', 'confirmado'), ('cambiar', 'esta bien'),
+  -- Cancelar: todas las de "acepta cancelar" y variantes
+  ('cancelar', 'sí'), ('cancelar', 'sí, cancélela'), ('cancelar', 'no puedo ir, cancélela por favor'),
+  ('cancelar', 'anúlela'), ('cancelar', 'Sí, confirmo'), ('cancelar', 'ahora sí, cancélela'),
+  ('cancelar', 'cancelela'), ('cancelar', 'ok'), ('cancelar', 'sim'), ('cancelar', '✅')
+) AS v(accion, t);
+
+SELECT pg_temp.comprobar('no es un sí (' || accion || '): ' || t, NOT acepta(t, accion))
+FROM (VALUES
+  -- Agendar: dudas, posposiciones, quejas de precio, preguntas, cambios, cancelaciones y frases que empiezan como débil
+  ('agendar', 'Déjame pensarlo'), ('agendar', 'ya no'), ('agendar', 'Está muy caro'), ('agendar', 'mmm'),
+  ('agendar', 'hola'), ('agendar', 'cancela eso'), ('agendar', '¿Aceptan tarjeta?'), ('agendar', 'No, quiero cambiar algo'),
+  ('agendar', 'no confirmo'), ('agendar', 'no está bien'), ('agendar', 'no es correcto'), ('agendar', 'no acepto'),
+  ('agendar', 'no estoy de acuerdo'), ('agendar', 'no la agende'), ('agendar', 'Ya tengo cita en otro lado'),
+  ('agendar', 'si puedo le aviso'), ('agendar', 'dale, ¿aceptan tarjeta?'), ('agendar', 'ok, déjame ver mi agenda'),
+  ('agendar', 'bueno, cualquier cosa le escribo'), ('agendar', 'luego le digo'), ('agendar', 'después te confirmo'),
+  ('agendar', 'más tarde'), ('agendar', 'mañana le confirmo'), ('agendar', 'no sé todavía'), ('agendar', 'no estoy seguro'),
+  ('agendar', 'tal vez sí'), ('agendar', 'creo que sí'), ('agendar', 'voy a consultarlo con mi esposo'),
+  ('agendar', 'mejor no'), ('agendar', 'cambié de opinión'), ('agendar', 'olvídelo'), ('agendar', 'déjelo así'),
+  ('agendar', 'está bien caro'), ('agendar', 'sí, pero a las 11'), ('agendar', 'sí, quiero cambiar la hora'),
+  ('agendar', '¿confirmo qué?'), ('agendar', '¿ok?'), ('agendar', '¿sí?'), ('agendar', 'Sí. ¿O tienen más temprano?'),
+  ('agendar', 'sí, cancélela'), ('agendar', 'cámbiela'), ('agendar', 'el miércoles 30'), ('agendar', 'not sure'),
+  ('agendar', 'vou pensar'), ('agendar', '😊'), ('agendar', 'sí mejor no'), ('agendar', ''),
+  -- Cambiar
+  ('cambiar', 'No, quiero cambiar algo'), ('cambiar', 'sí, cancélela'),
+  ('cambiar', 'anúlela'), ('cambiar', 'agéndela'), ('cambiar', 'no la cambie'), ('cambiar', 'déjela como está'),
+  ('cambiar', 'déjeme consultarlo con mi mamá'), ('cambiar', 'sí, pero más temprano'), ('cambiar', '¿la cambio?'),
+  ('cambiar', 'es muy costoso'), ('cambiar', 'mejor otro día'),
+  -- Cancelar
+  ('cancelar', 'No, quiero cambiar algo'), ('cancelar', 'no'), ('cancelar', 'no la cancele'),
+  ('cancelar', 'no, ya no quiero cancelarla'), ('cancelar', 'déjela como está'), ('cancelar', 'mejor no la anule'),
+  ('cancelar', 'ya no'), ('cancelar', 'olvídelo, sí voy a ir'), ('cancelar', 'mejor cámbiela para otro día'),
+  ('cancelar', 'déjame pensarlo'), ('cancelar', '¿cancélela?'), ('cancelar', 'agéndela')
+) AS v(accion, t);
+-- Frases que se colaron en la primera versión de acepta(), o que dejó fuera.
+SELECT pg_temp.comprobar('es un sí (' || a || '): ' || t, acepta(t, a))
+FROM (VALUES ('agendar', 'ya pues'), ('agendar', 'conforme'), ('agendar', 'dele'), ('agendar', 'sounds good'), ('agendar', 'pode confirmar'), ('agendar', 'ya le pregunté a mi esposo, sí confirmo'),
+             ('cancelar', 'cancelar'), ('cancelar', 'ok cancele'), ('cancelar', 'sí, ya no voy a ir'), ('cancelar', 'no voy a poder ir, cancélela')) AS x(a, t);
+SELECT pg_temp.comprobar('no es un sí (' || a || '): ' || t, NOT acepta(t, a))
+FROM (VALUES ('agendar', 'bueno, lo veo'), ('agendar', 'bueno, eso es todo, gracias'), ('agendar', 'a mi mamá sí le gustó'), ('agendar', 'confirmo mañana'), ('agendar', 'acepto si es gratis'), ('agendar', 'dale, llego 10 minutos antes'),
+             ('cancelar', 'mejor sí voy'), ('cancelar', 'al final sí voy'), ('cancelar', 'sí voy a ir'), ('cancelar', 'sí, ahí estaré')) AS x(a, t);
+SELECT pg_temp.comprobar('acepta rechaza nulos y acciones desconocidas',
+  NOT acepta(NULL, 'agendar') AND NOT acepta('sí', NULL) AND NOT acepta('sí', 'otra'));
+
 SELECT pg_temp.comprobar('da por hecho: ' || t, da_por_hecho(t, 'agendad|reservad|registrad|confirmad|programad|reprogramad|cambiad', 'agendé|reservé|registré|confirmé|programé|reprogramé|cambié'))
 FROM unnest(ARRAY['Su cita quedó registrada.', 'Listo, he agendado su limpieza para el lunes.', 'Agendé su cita.', 'Perfecto. Su cita está confirmada para el lunes.', 'Sí, su cita ya está agendada.', '¡Listo! Su cita ha sido reservada. ¿Algo más?']) AS t;
 SELECT pg_temp.comprobar('no da por hecho: ' || t, NOT da_por_hecho(t, 'agendad|reservad|registrad|confirmad|programad|reprogramad|cambiad', 'agendé|reservé|registré|confirmé|programé|reprogramé|cambié'))
@@ -309,6 +373,26 @@ SELECT pg_temp.responde('prueba:asterisco', 'Va a cancelar su limpieza. ¿Confir
 SELECT pg_temp.dice('prueba:asterisco', 'cancele la del jueves');
 SELECT pg_temp.comprobar('nombrar otro día tampoco confirma una cancelación', confirmar_solicitud('prueba:asterisco')->>'error' = 'no_confirmo');
 SELECT pg_temp.responde('prueba:asterisco', 'Su cita es el miércoles. ¿La cancelo?');
+
+-- Dudar ("Déjame pensarlo") no confirma ni borra el resumen; un "sí" posterior sí registra.
+SELECT pg_temp.dice('prueba:duda', 'Soy Clara Ríos, evaluación el viernes 15 de enero a las 3 de la tarde');
+SELECT preparar_cita('prueba:duda', '1', '2027-01-15', '15:00', 'Clara Ríos');
+SELECT pg_temp.responde('prueba:duda', 'Evaluación dental, viernes 15 de enero, 3:00 p. m. ¿Confirma?');
+SELECT pg_temp.dice('prueba:duda', 'Déjame pensarlo');
+CREATE TEMP TABLE rechazo_duda AS SELECT confirmar_solicitud('prueba:duda') AS r;
+SELECT pg_temp.comprobar('"Déjame pensarlo" no confirma y explica qué hacer',
+  (SELECT r->>'error' = 'no_confirmo' AND r->>'mensaje' LIKE '%sí%' FROM rechazo_duda));
+SELECT pg_temp.comprobar('no registra cita ni borra la solicitud tras dudar',
+  NOT EXISTS (SELECT 1 FROM citas WHERE contacto_id = 'prueba:duda')
+  AND EXISTS (SELECT 1 FROM solicitudes WHERE contacto_id = 'prueba:duda'));
+SELECT pg_temp.responde('prueba:duda', 'Claro, cuando decida me contesta "sí" si está de acuerdo.');
+SELECT pg_temp.dice('prueba:duda', 'sí');
+SELECT pg_temp.comprobar('un "sí" posterior registra la cita pendiente', confirmar_solicitud('prueba:duda')->>'ok' = 'true');
+SELECT pg_temp.comprobar('la cita quedó registrada y la solicitud se limpió',
+  (SELECT count(*) = 1 FROM citas WHERE contacto_id = 'prueba:duda' AND estado = 'confirmada')
+  AND (SELECT count(*) = 1 AND bool_and(turno = 3) FROM acciones WHERE contacto_id = 'prueba:duda')
+  AND NOT EXISTS (SELECT 1 FROM solicitudes WHERE contacto_id = 'prueba:duda'));
+SELECT pg_temp.responde('prueba:duda', NULL);
 
 -- "gracias" / "de nada" / "ok"...
 SELECT pg_temp.dice('prueba:adios', '¿Atienden sábados?');
